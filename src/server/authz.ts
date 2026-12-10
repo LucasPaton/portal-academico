@@ -1,9 +1,9 @@
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, enrollments } from "@/db/schema";
-import type { CurrentUser } from "@/server/session";
+import type { CurrentUser, Role } from "@/server/session";
 
-export type Role = CurrentUser["role"];
+export type { Role };
 
 export class ForbiddenError extends Error {
   constructor(message = "Acesso negado") {

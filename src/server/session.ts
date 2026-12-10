@@ -2,11 +2,13 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 
+export type Role = "admin" | "professor" | "aluno";
+
 export type CurrentUser = {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "professor" | "aluno";
+  role: Role;
   mustChangePassword: boolean;
 };
 
@@ -19,7 +21,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 export async function userFromHeaders(h: Headers): Promise<CurrentUser | null> {
   const s = await auth.api.getSession({ headers: h });
   if (!s) return null;
-  const u = s.user as typeof s.user & { role: CurrentUser["role"]; mustChangePassword?: boolean; archivedAt?: Date | null };
+  const u = s.user as typeof s.user & { role: Role; mustChangePassword?: boolean; archivedAt?: Date | null };
   if (u.archivedAt) return null;
   return { id: u.id, name: u.name, email: u.email, role: u.role, mustChangePassword: !!u.mustChangePassword };
 }

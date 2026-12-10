@@ -1,0 +1,49 @@
+"use client";
+
+import { BookOpen, GraduationCap, LayoutDashboard, School, Users, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from "@/components/ui/sidebar";
+import type { NavItem } from "@/lib/navigation";
+
+const icons: Record<string, LucideIcon> = { LayoutDashboard, Users, GraduationCap, BookOpen, School };
+
+export function AppSidebar({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+  return (
+    <Sidebar>
+      <SidebarHeader className="px-4 py-3 text-base font-semibold">Portal Acadêmico</SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {items.map((item) => {
+                const Icon = icons[item.icon] ?? LayoutDashboard;
+                return (
+                  <SidebarMenuItem key={item.href}>
+                    <SidebarMenuButton
+                      isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                      render={<Link href={item.href} />}
+                    >
+                      <Icon />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+    </Sidebar>
+  );
+}
