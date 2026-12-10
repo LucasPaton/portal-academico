@@ -9,10 +9,10 @@ export function navigationFor(role: Role): NavItem[] {
   if (role === "admin") {
     return [
       painel,
-      { label: "Usuários", href: "/usuarios", icon: "Users" },
-      { label: "Cursos", href: "/cursos", icon: "GraduationCap" },
-      { label: "Disciplinas", href: "/disciplinas", icon: "BookOpen" },
-      { label: "Turmas", href: "/turmas", icon: "School" },
+      { label: "Usuários", href: "/admin/usuarios", icon: "Users" },
+      { label: "Cursos", href: "/admin/cursos", icon: "GraduationCap" },
+      { label: "Disciplinas", href: "/admin/disciplinas", icon: "BookOpen" },
+      { label: "Turmas", href: "/admin/turmas", icon: "School" },
     ];
   }
   return [painel, minhasTurmas];
