@@ -1,0 +1,33 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: portal
+      POSTGRES_DB: portal
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d portal"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://portal:portal@db:5432/portal
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-troque-isto}
+      BETTER_AUTH_URL: http://localhost:3000
+      DEMO_MODE: ${DEMO_MODE:-true}
+      RUN_SEED: ${RUN_SEED:-false}
+
+volumes:
+  pgdata:
