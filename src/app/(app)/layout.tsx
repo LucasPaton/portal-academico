@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { navigationFor } from "@/lib/navigation";
 import { requireUser } from "@/server/session";
 import { signOut } from "./actions";
 
+// Layouts não rodam de novo em navegação no cliente: toda página e action de (app) deve chamar requireUser/requireRole por conta própria.
 async function Shell({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
   return (
@@ -25,7 +27,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
             </form>
           </div>
         </header>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <div className="flex-1 p-4 md:p-6">{children}</div>
       </SidebarInset>
     </SidebarProvider>
   );
@@ -33,7 +35,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense>
+    <Suspense fallback={<Skeleton className="m-4 h-12" />}>
       <Shell>{children}</Shell>
     </Suspense>
   );
