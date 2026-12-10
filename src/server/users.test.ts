@@ -62,3 +62,17 @@ describe("updateUser / listUsers", () => {
     await expect(listUsers(await makeUser("aluno"))).rejects.toBeInstanceOf(ForbiddenError);
   });
 });
+
+describe("updateUser: papel com vínculos", () => {
+  it("recusa mudar papel de professor com turmas e de aluno matriculado", async () => {
+    const { makeClass, makeCourse, makeSubject, enroll } = await import("@/db/test-factories");
+    const admin = await makeUser("admin");
+    const prof = await makeUser("professor");
+    const aluno = await makeUser("aluno");
+    const cls = await makeClass({ subjectId: (await makeSubject((await makeCourse()).id)).id, professorId: prof.id });
+    await enroll(cls.id, aluno.id);
+    await expect(updateUser(admin, prof.id, { role: "aluno" })).rejects.toThrow("Usuário é professor de turmas; reatribua antes de mudar o papel");
+    await expect(updateUser(admin, aluno.id, { role: "professor" })).rejects.toThrow("Usuário está matriculado em turmas; remova as matrículas antes de mudar o papel");
+    expect((await updateUser(admin, prof.id, { name: "Mesmo papel", role: "professor" })).name).toBe("Mesmo papel");
+  });
+});

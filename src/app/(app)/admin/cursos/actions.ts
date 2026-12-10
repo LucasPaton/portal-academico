@@ -2,9 +2,9 @@
 
 import { z } from "zod";
 import { createCourse, updateCourse } from "@/server/catalog";
-import { guard, formData } from "@/server/action";
+import { guard, formData, num as numField } from "@/server/action";
 
-const num = (msg: string) => z.coerce.number(msg);
+const num = numField;
 const course = z.object({
   name: z.string().trim().min(1, "Informe o nome"),
   minAverage: num("Média mínima inválida"),
@@ -18,7 +18,7 @@ export async function createCourseAction(fd: FormData) {
 
 export async function updateCourseAction(fd: FormData) {
   return guard("/admin/cursos", async (actor) => {
-    const { id, ...rest } = formData(course.extend({ id: z.string() }), fd);
+    const { id, ...rest } = formData(course.extend({ id: z.uuid("Curso inválido") }), fd);
     await updateCourse(actor, id, rest);
   });
 }

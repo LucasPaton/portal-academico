@@ -92,3 +92,18 @@ describe("listMyClasses / getClassDetail", () => {
     expect((await getClassDetail(admin, cls.id)).subject.id).toBe(subject.id);
   });
 });
+
+describe("correções", () => {
+  it("matricular em turma inexistente → erro; listPeople ignora arquivados", async () => {
+    const { admin, aluno } = await setup();
+    await expect(enrollStudent(admin, crypto.randomUUID(), aluno.id)).rejects.toThrow("Turma não encontrada");
+    await makeUser("aluno", { archivedAt: new Date() });
+    const { listPeople } = await import("@/server/catalog");
+    expect((await listPeople(admin, "aluno")).map((p) => p.id)).toEqual([aluno.id]);
+  });
+
+  it("frequência fracionada é recusada", async () => {
+    const { admin, course } = await setup();
+    await expect(updateCourse(admin, course.id, { minAttendancePct: 75.5 })).rejects.toThrow("inteiro");
+  });
+});

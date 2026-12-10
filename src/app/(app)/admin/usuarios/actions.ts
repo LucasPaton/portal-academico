@@ -5,8 +5,8 @@ import { guard, formData } from "@/server/action";
 import { createUser, updateUser } from "@/server/users";
 
 const role = z.enum(["admin", "professor", "aluno"], "Selecione o papel");
-const create = z.object({ name: z.string().trim().min(1, "Informe o nome"), email: z.email("E-mail inválido"), role });
-const update = z.object({ id: z.string(), name: z.string().trim().min(1, "Informe o nome"), role });
+const create = z.object({ name: z.string().trim().min(1, "Informe o nome"), email: z.string().trim().pipe(z.email("E-mail inválido")), role });
+const update = z.object({ id: z.uuid("Usuário inválido"), name: z.string().trim().min(1, "Informe o nome"), role });
 
 export async function createUserAction(fd: FormData) {
   return guard("/admin/usuarios", async (actor) => {

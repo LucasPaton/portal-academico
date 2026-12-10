@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { and, asc, eq, ilike, or, type SQL } from "drizzle-orm";
 import { db } from "@/db";
-import { accounts, users } from "@/db/schema";
+import { accounts, classes, enrollments, users } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import { requireRole } from "@/server/authz";
 import { DomainError, isUniqueViolation } from "@/server/errors";
@@ -35,6 +35,14 @@ export async function createUser(actor: CurrentUser, input: { name: string; emai
 export async function updateUser(actor: CurrentUser, id: string, input: { name?: string; role?: Role }) {
   requireRole(actor, "admin");
   if (input.role && id === actor.id && input.role !== actor.role) throw new DomainError("Você não pode alterar o próprio papel");
+  const [cur] = await db.select({ role: users.role }).from(users).where(eq(users.id, id));
+  if (!cur) throw new DomainError("Usuário não encontrado");
+  if (input.role && input.role !== cur.role) {
+    const [owns] = await db.select({ id: classes.id }).from(classes).where(eq(classes.professorId, id)).limit(1);
+    if (owns) throw new DomainError("Usuário é professor de turmas; reatribua antes de mudar o papel");
+    const [enr] = await db.select({ id: enrollments.id }).from(enrollments).where(eq(enrollments.studentId, id)).limit(1);
+    if (enr) throw new DomainError("Usuário está matriculado em turmas; remova as matrículas antes de mudar o papel");
+  }
   const set = { ...(input.name !== undefined && { name: input.name.trim() }), ...(input.role && { role: input.role }), updatedAt: new Date() };
   const [u] = await db.update(users).set(set).where(eq(users.id, id)).returning();
   if (!u) throw new DomainError("Usuário não encontrado");

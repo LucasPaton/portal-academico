@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { z } from "zod";
 import { ActionButton } from "@/components/action-button";
 import { FormDialog } from "@/components/form-dialog";
 import { SelectField } from "@/components/select-field";
@@ -11,6 +12,7 @@ import { requireUser } from "@/server/session";
 export default async function TurmaDetalhePage(props: PageProps<"/turmas/[id]">) {
   const user = await requireUser();
   const { id } = await props.params;
+  if (!z.uuid().safeParse(id).success) notFound();
   const detail = await getClassDetail(user, id).catch((e) => {
     if (e instanceof ForbiddenError) notFound();
     throw e;

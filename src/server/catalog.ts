@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { classes, courses, enrollments, subjects, users } from "@/db/schema";
@@ -11,7 +11,7 @@ const grade = z.number().min(0, "A nota deve estar entre 0 e 10").max(10, "A not
 const courseRules = {
   minAverage: grade,
   minRecoveryGrade: grade,
-  minAttendancePct: z.number().int().min(0, "A frequência deve estar entre 0 e 100").max(100, "A frequência deve estar entre 0 e 100"),
+  minAttendancePct: z.number().int("A frequência deve ser um número inteiro").min(0, "A frequência deve estar entre 0 e 100").max(100, "A frequência deve estar entre 0 e 100"),
 };
 const courseSchema = z.object({ name: text, ...courseRules });
 
@@ -60,7 +60,7 @@ export async function listCourses(actor: CurrentUser, q?: string) {
   return db.select().from(courses).where(q?.trim() ? ilike(courses.name, `%${q.trim().replace(/[\\%_]/g, "\\$&")}%`) : undefined).orderBy(asc(courses.name));
 }
 
-const subjectSchema = z.object({ courseId: z.string().min(1, "Selecione o curso"), name: text, workloadHours: z.number().int().min(1, "Carga horária inválida").max(2000, "Carga horária inválida") });
+const subjectSchema = z.object({ courseId: z.string().min(1, "Selecione o curso"), name: text, workloadHours: z.number().int("Carga horária inválida").min(1, "Carga horária inválida").max(2000, "Carga horária inválida") });
 
 export async function createSubject(actor: CurrentUser, input: z.input<typeof subjectSchema>) {
   requireRole(actor, "admin");
@@ -95,6 +95,8 @@ export async function createClass(actor: CurrentUser, input: z.input<typeof clas
 export async function enrollStudent(actor: CurrentUser, classId: string, studentId: string) {
   requireRole(actor, "admin");
   await assertRole(studentId, "aluno", "Só é possível matricular alunos");
+  const [cls] = await db.select({ id: classes.id }).from(classes).where(eq(classes.id, classId));
+  if (!cls) throw new DomainError("Turma não encontrada");
   return writing(async () => (await db.insert(enrollments).values({ classId, studentId }).returning())[0], "Aluno já matriculado nesta turma");
 }
 
@@ -145,5 +147,5 @@ export async function getClassDetail(actor: CurrentUser, classId: string) {
 /** Opções para os formulários (admin). */
 export async function listPeople(actor: CurrentUser, role: "professor" | "aluno") {
   requireRole(actor, "admin");
-  return db.select({ id: users.id, name: users.name }).from(users).where(eq(users.role, role)).orderBy(asc(users.name));
+  return db.select({ id: users.id, name: users.name }).from(users).where(and(eq(users.role, role), isNull(users.archivedAt))).orderBy(asc(users.name));
 }

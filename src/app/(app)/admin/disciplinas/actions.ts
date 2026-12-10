@@ -2,12 +2,12 @@
 
 import { z } from "zod";
 import { createSubject } from "@/server/catalog";
-import { guard, formData } from "@/server/action";
+import { guard, formData, num } from "@/server/action";
 
 const subject = z.object({
-  courseId: z.string().min(1, "Selecione o curso"),
+  courseId: z.uuid("Selecione o curso"),
   name: z.string().trim().min(1, "Informe o nome"),
-  workloadHours: z.coerce.number("Carga horária inválida"),
+  workloadHours: num("Carga horária inválida"),
 });
 
 export async function createSubjectAction(fd: FormData) {
