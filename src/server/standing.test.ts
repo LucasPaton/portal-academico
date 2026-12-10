@@ -24,6 +24,20 @@ describe("computeStanding", () => {
     expect(r.status).toBe("aprovado");
   });
 
+  it("pesos decimais são exatos", () => {
+    const a = run({ assessments: [{ weight: 0.1, value: 6.99 }, { weight: 0.1, value: 7 }] });
+    expect(a.average).toBe(7);
+    expect(a.status).toBe("aprovado");
+    // (5*35 + 8.1*65)/100 = 7.015 -> half-up 7.02
+    expect(run({ assessments: [{ weight: 0.35, value: 5 }, { weight: 0.65, value: 8.1 }] }).average).toBe(7.02);
+  });
+
+  it("faltas fora do intervalo são limitadas", () => {
+    const a = [{ weight: 1, value: 9 }];
+    expect(run({ assessments: a, attendance: { given: 10, absences: -3 } }).attendancePct).toBe(100);
+    expect(run({ assessments: a, attendance: { given: 10, absences: 99 } }).attendancePct).toBe(0);
+  });
+
   it("recuperação", () => {
     const a = [{ weight: 1, value: 6 }];
     const pass = run({ assessments: a, recovery: 4 });
