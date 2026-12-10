@@ -25,7 +25,8 @@ const demoSignIn = createAuthEndpoint({ method: "POST" }, async (ctx) => {
   const email = (ctx.body as { email?: string } | undefined)?.email;
   const user = email ? await ctx.context.internalAdapter.findUserByEmail(email) : null;
   if (!user) return ctx.json({ ok: false as const });
-  const session = await ctx.context.internalAdapter.createSession(user.user.id);
+  const session = await ctx.context.internalAdapter.createSession(user.user.id).catch(() => null);
+  if (!session) return ctx.json({ ok: false as const }); // ex.: usuário arquivado (hook recusou)
   await setSessionCookie(ctx, { session, user: user.user });
   return ctx.json({ ok: true as const });
 });
@@ -43,6 +44,7 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: { type: "string", required: true, input: false },
+      archivedAt: { type: "date", required: false, input: false },
       mustChangePassword: { type: "boolean", required: false, defaultValue: false, input: false },
     },
   },

@@ -12,7 +12,12 @@ export type CurrentUser = {
 
 /** Usuário da sessão atual, ou null (sem sessão ou usuário arquivado). */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const s = await auth.api.getSession({ headers: await headers() });
+  return userFromHeaders(await headers());
+}
+
+/** Versão sem next/headers (testável). */
+export async function userFromHeaders(h: Headers): Promise<CurrentUser | null> {
+  const s = await auth.api.getSession({ headers: h });
   if (!s) return null;
   const u = s.user as typeof s.user & { role: CurrentUser["role"]; mustChangePassword?: boolean; archivedAt?: Date | null };
   if (u.archivedAt) return null;

@@ -1,10 +1,11 @@
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
 import { accounts, users } from "@/db/schema";
 import { resetDb } from "@/db/test-utils";
 import { assertDemoMode, auth } from "@/lib/auth";
 import { changeOwnPassword } from "@/server/password";
+import { userFromHeaders } from "@/server/session";
 
 // Usuários de teste: insere user + account com o hasher do Better Auth (cadastro público está desligado).
 async function makeUser(over: Partial<typeof users.$inferInsert> = {}, password = "senha-correta-1") {
@@ -19,6 +20,7 @@ async function makeUser(over: Partial<typeof users.$inferInsert> = {}, password 
 }
 
 beforeEach(resetDb);
+afterEach(() => vi.unstubAllEnvs());
 
 describe("autenticação", () => {
   it("login com senha certa cria sessão", async () => {
@@ -35,19 +37,16 @@ describe("autenticação", () => {
   });
 
   it("loginAsDemo falha quando DEMO_MODE não é true", async () => {
-    const prev = process.env.DEMO_MODE;
-    process.env.DEMO_MODE = "false";
-    try {
+    vi.stubEnv("DEMO_MODE", "false");
+    {
       expect(() => assertDemoMode()).toThrow();
       const { loginAsDemo } = await import("@/app/(auth)/login/actions");
       await expect(loginAsDemo("admin")).rejects.toThrow();
-    } finally {
-      process.env.DEMO_MODE = prev;
     }
   });
 
   it("sessão demo sem senha para conta existente; ausente retorna ok=false", async () => {
-    process.env.DEMO_MODE = "true";
+    vi.stubEnv("DEMO_MODE", "true");
     const demo = (auth.api as unknown as {
       demoSignIn: (o: { body: { email: string }; returnHeaders: true }) => Promise<{ headers: Headers; response: { ok: boolean } }>;
     }).demoSignIn;
@@ -56,6 +55,27 @@ describe("autenticação", () => {
     const r = await demo({ body: { email: "admin@demo.portal" }, returnHeaders: true });
     expect(r.response.ok).toBe(true);
     expect(r.headers.getSetCookie().join()).toContain("session_token");
+  });
+
+  it("usuário arquivado com sessão viva deixa de ser reconhecido", async () => {
+    const id = await makeUser();
+    const { headers } = await auth.api.signInEmail({
+      body: { email: "ana@teste.dev", password: "senha-correta-1" },
+      returnHeaders: true,
+    });
+    const h = new Headers({ cookie: headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+    expect((await userFromHeaders(h))?.id).toBe(id);
+    await db.update(users).set({ archivedAt: new Date() }).where(eq(users.id, id));
+    expect(await userFromHeaders(h)).toBeNull();
+  });
+
+  it("sessão demo de usuário arquivado falha sem lançar", async () => {
+    vi.stubEnv("DEMO_MODE", "true");
+    await makeUser({ email: "admin@demo.portal", role: "admin", archivedAt: new Date() });
+    const demo = (auth.api as unknown as {
+      demoSignIn: (o: { body: { email: string } }) => Promise<{ ok: boolean }>;
+    }).demoSignIn;
+    expect((await demo({ body: { email: "admin@demo.portal" } })).ok).toBe(false);
   });
 
   it("trocar senha limpa mustChangePassword", async () => {
