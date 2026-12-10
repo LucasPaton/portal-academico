@@ -1,4 +1,4 @@
-import { integer, numeric, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { index, integer, numeric, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
 const id = () =>
@@ -42,7 +42,7 @@ export const classes = pgTable(
     term: text("term").notNull(),
     name: text("name").notNull(),
   },
-  (t) => [unique().on(t.subjectId, t.term, t.name)],
+  (t) => [unique().on(t.subjectId, t.term, t.name), index("classes_professor_id_idx").on(t.professorId)],
 );
 
 export const enrollments = pgTable(
@@ -57,5 +57,5 @@ export const enrollments = pgTable(
       .references(() => users.id),
     enrolledAt: timestamp("enrolled_at").notNull().defaultNow(),
   },
-  (t) => [unique().on(t.classId, t.studentId)],
+  (t) => [unique().on(t.classId, t.studentId), index("enrollments_student_id_idx").on(t.studentId)],
 );

@@ -1,4 +1,4 @@
-import { boolean, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, index, pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", ["admin", "professor", "aluno"]);
 
@@ -28,7 +28,7 @@ export const sessions = pgTable("session", {
   userId: text("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-});
+}, (t) => [index("session_user_id_idx").on(t.userId)]);
 
 export const accounts = pgTable("account", {
   id: text("id").primaryKey(),
@@ -46,7 +46,7 @@ export const accounts = pgTable("account", {
   password: text("password"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+}, (t) => [index("account_user_id_idx").on(t.userId)]);
 
 export const verifications = pgTable("verification", {
   id: text("id").primaryKey(),
