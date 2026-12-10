@@ -66,7 +66,7 @@ export const assessments = pgTable(
   (t) => [
     index("assessments_class_id_idx").on(t.classId),
     uniqueIndex("assessments_one_recovery_per_class").on(t.classId).where(sql`kind = 'recuperacao'`),
-    check("assessments_weight_positive", sql`${t.weight} > 0`),
+    check("assessments_weight_positive", sql`${t.weight} > 0 and ${t.weight} <= 10`),
   ],
 );
 
@@ -84,6 +84,7 @@ export const grades = pgTable(
   },
   (t) => [
     unique().on(t.assessmentId, t.studentId),
+    index("grades_student_id_idx").on(t.studentId),
     check("grades_value_range", sql`${t.value} >= 0 and ${t.value} <= 10`),
   ],
 );

@@ -46,6 +46,12 @@ describe("esquema de notas e chamada", () => {
     await expect(makeAssessment(turma.id, { weight: "0" })).rejects.toThrow();
   });
 
+  it("rejeita peso 10,5 e aceita peso 10", async () => {
+    const { turma } = await seed();
+    await expect(makeAssessment(turma.id, { weight: "10.50" })).rejects.toThrow();
+    await makeAssessment(turma.id, { weight: "10" });
+  });
+
   it("rejeita segunda recuperação na mesma turma", async () => {
     const { turma } = await seed();
     await makeAssessment(turma.id, { kind: "recuperacao" });
