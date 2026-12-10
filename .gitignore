@@ -41,9 +41,11 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# artefatos locais
 .pglite/
 
 # e2e
 .pglite-e2e/
 /test-results/
 /playwright-report/
+

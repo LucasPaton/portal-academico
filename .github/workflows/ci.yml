@@ -53,3 +53,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t portal-academico .
+      - name: Subir com seed e checar /login
+        env:
+          RUN_SEED: "true"
+          BETTER_AUTH_SECRET: segredo-somente-para-ci-0123456789
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 30); do curl -fsS http://localhost:3000/login >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS http://localhost:3000/login >/dev/null || { docker compose logs; exit 1; }
+      - if: always()
+        run: docker compose down -v

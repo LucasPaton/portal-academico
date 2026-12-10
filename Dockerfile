@@ -16,7 +16,7 @@ FROM base AS runner
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/src/db ./src/db
+COPY --from=build /app/src ./src
 COPY --from=build /app/tsconfig.json ./
 COPY --from=build /app/.next/standalone ./standalone
 COPY --from=build /app/.next/static ./standalone/.next/static

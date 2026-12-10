@@ -16,6 +16,12 @@ Next.js 16 (App Router, Server Actions), TypeScript, PostgreSQL com Drizzle ORM,
 RUN_SEED=true docker compose up --build
 ```
 
+No PowerShell:
+
+```powershell
+$env:RUN_SEED="true"; docker compose up --build
+```
+
 Acesse http://localhost:3000. O `RUN_SEED=true` aplica as migrações e popula dados de demonstração (apaga o banco antes). Sem ele, só as migrações rodam.
 
 ### Sem Docker (PGlite embutido)
@@ -49,7 +55,9 @@ Com `DEMO_MODE=true`, a tela de login mostra os botões **Entrar como Admin / Pr
 
 O seed cria 1 admin, 3 professores, 30 alunos, 2 cursos, 6 disciplinas e 6 turmas (2027.1).
 
-## Regras de aprovação (configuráveis por curso)
+## Regras de aprovação (Fase 2: lançamento de notas e frequência)
+
+A lógica de notas e frequência chega na Fase 2; hoje só os limites já ficam gravados por curso (editáveis em Cursos). Regras previstas:
 
 - Média ≥ 7,0: aprovado.
 - Abaixo disso, vai para recuperação; a nota final é a média entre a média e a prova de recuperação, e o aluno é aprovado com nota final ≥ 5,0.

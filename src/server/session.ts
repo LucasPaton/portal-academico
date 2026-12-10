@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
@@ -13,9 +14,9 @@ export type CurrentUser = {
 };
 
 /** Usuário da sessão atual, ou null (sem sessão ou usuário arquivado). */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return userFromHeaders(await headers());
-}
+});
 
 /** Versão sem next/headers (testável). */
 export async function userFromHeaders(h: Headers): Promise<CurrentUser | null> {

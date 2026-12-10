@@ -29,6 +29,7 @@
 - Papéis exatamente: `admin`, `professor`, `aluno`.
 - Padrões de curso: média mínima `7.0`, nota mínima pós-recuperação `5.0`, frequência mínima `75` (%).
 - Login de demonstração ("Entrar como…") só existe com `DEMO_MODE=true`.
+- Commits só como `LucasPaton <lcspaton@gmail.com>`, sem `Co-Authored-By` nem menção a ferramentas de autoria.
 - Tema claro (C): lateral `#1e3a5f`, acento `#f59e0b`, fundo `#fdf8f3`, indicadores azul `#2563eb` / verde `#16a34a` / rosa `#e11d48`, raio 12px. Tema escuro (B): fundo `#09090b`, superfície `#111113`, borda `#27272a`, acento `#34d399`.
 - Server Actions são o único caminho de escrita (Next já verifica Origin, cobrindo CSRF); nenhuma rota `GET` altera dados.
 

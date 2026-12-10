@@ -30,6 +30,7 @@ Público de quem avalia: recrutador ou dev que abre o README, clica no link da d
 - Chave de IA ou segredo chegando ao navegador ou ao repositório.
 - Demo que quebra porque um visitante apagou dados ou estourou a cota da IA.
 - README que promete o que o código não faz (problema do projeto antigo).
+- Crédito/coautoria de ferramentas em commits (regra do autor: só LucasPaton).
 
 ## Abordagens consideradas
 
@@ -78,6 +79,7 @@ Escolha do Lucas: Next.js + TypeScript, PostgreSQL, Docker; demo online + Docker
 - Segredos só em variáveis de ambiente; `.env.example` no repo, `.env` ignorado.
 - Senhas com hash forte; sem senha padrão fixa (admin cria usuário com senha temporária gerada e troca obrigatória no primeiro acesso).
 - Interface em português do Brasil.
+- Commits apenas como LucasPaton, sem coautoria de terceiros ou ferramentas.
 
 ## Demo pública
 
@@ -99,7 +101,7 @@ Respostas às dúvidas da revisão do builder; o Lucas pode mudar qualquer uma.
 1. **Login de demo:** existe só com `DEMO_MODE=true`. O Docker local vem com `DEMO_MODE=true` no `.env.example` (é ambiente de teste); em produção real ficaria desligado. As contas de demo têm senha aleatória no seed e o botão "Entrar como…" só funciona com a flag ligada.
 2. **Arquivos:** uma camada de armazenamento única com dois destinos: pasta em volume no Docker e Vercel Blob (gratuito) na demo. Download sempre por rota autenticada que checa o direito (dono, professor da turma ou admin). Limite de tamanho e tipos permitidos (PDF, imagens, docx, zip). Trabalhos funcionam na demo.
 3. **Contexto do tutor:** usa título, descrição e texto dos materiais (texto extraído de PDF; links só pelo título/descrição) e os avisos da turma, cortados num limite de tamanho e colocados direto no prompt. Sem embeddings/pgvector na v1.
-4. **Regras de aprovação** (definidas pelo Lucas; configuráveis por curso, com estes padrões): média ≥ 7,0 aprovado; abaixo de 7,0 recuperação (não existe reprovação direta por nota). Após a recuperação: nota final = média entre média e prova de recuperação, aprovado se ≥ 5,0, senão reprovado por nota. Frequência < 75% das aulas **dadas** reprova por falta, independentemente da nota.
+4. **Regras de aprovação** (definidas pelo Lucas; configuráveis por curso, com estes padrões): média ≥ 7,0 aprovado; abaixo de 7,0 recuperação (não existe reprovação direta por nota). Após a recuperação: nota final = média entre média e prova de recuperação, aprovado se ≥ 5,0, senão reprovado por nota (critério pós-recuperação é decisão de implementação). Frequência < 75% das aulas **dadas** reprova por falta, independentemente da nota.
 5. **Demo:** restauração diária apaga tudo e recria o seed. Bloqueio de ações destrutivas vale para as contas de demo e os dados do seed. IA na demo: limite por sessão/IP e um teto global diário.
 6. **Anonimização:** irreversível; nome, e-mail e foto viram "Aluno #código"; notas, frequência e entregas continuam ligadas a esse registro anônimo para as estatísticas. Prazo padrão: 2 anos após arquivado. Roda por job agendado e por botão do admin.
 7. **Notificações:** só dentro do sistema, carregadas ao abrir a página e atualizadas periodicamente. Sem e-mail, sem tempo real.

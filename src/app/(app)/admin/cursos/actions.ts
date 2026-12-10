@@ -2,9 +2,8 @@
 
 import { z } from "zod";
 import { createCourse, updateCourse } from "@/server/catalog";
-import { guard, formData, num as numField } from "@/server/action";
+import { guard, formData, num } from "@/server/action";
 
-const num = numField;
 const course = z.object({
   name: z.string().trim().min(1, "Informe o nome"),
   minAverage: num("Média mínima inválida"),
