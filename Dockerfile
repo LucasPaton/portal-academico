@@ -23,4 +23,4 @@ COPY --from=build /app/.next/static ./standalone/.next/static
 COPY --from=build /app/public ./standalone/public
 COPY --from=build /app/drizzle ./drizzle
 EXPOSE 3000
-CMD ["sh", "-c", "pnpm db:migrate && if [ \"$RUN_SEED\" = true ]; then pnpm db:seed; fi && node standalone/server.js"]
+CMD ["sh", "-c", "node_modules/.bin/tsx src/db/migrate.ts && if [ \"$RUN_SEED\" = true ]; then node_modules/.bin/tsx src/db/seed.ts; fi && node standalone/server.js"]
