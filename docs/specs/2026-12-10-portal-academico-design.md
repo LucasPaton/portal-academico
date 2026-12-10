@@ -53,7 +53,7 @@ Escolha do Lucas: Next.js + TypeScript, PostgreSQL, Docker; demo online + Docker
 
 1. **Cadastros (admin):** usuários (admin/professor/aluno), cursos, disciplinas, turmas (disciplina + professor + período), matrícula de alunos em turmas.
 2. **Frequência:** professor registra aulas (data, conteúdo) e faz a chamada: presente / falta / falta justificada. Percentual por aluno, por turma.
-3. **Notas:** avaliações por turma com peso; lançamento de notas; média ponderada; boletim do aluno. Situação (aprovado / recuperação / reprovado por nota ou por falta) com regras configuráveis (média mínima e frequência mínima, padrão 6,0 e 75%).
+3. **Notas:** avaliações por turma com peso; lançamento de notas; média ponderada; boletim do aluno. Situação (aprovado / recuperação / reprovado por nota após recuperação ou por falta) com regras configuráveis (média mínima e frequência mínima, padrão 7,0 e 75%).
 4. **Trabalhos:** professor cria (enunciado, prazo); aluno envia arquivo; professor corrige (nota + comentário). Arquivos servidos só a quem tem direito.
 5. **Questionários:** professor monta (múltipla escolha); aluno responde dentro do prazo; correção automática; estatísticas por questão.
 6. **Comunicação:** fórum por turma (tópicos e respostas), avisos (geral ou por turma), materiais de aula (arquivo ou link).
@@ -68,7 +68,7 @@ Escolha do Lucas: Next.js + TypeScript, PostgreSQL, Docker; demo online + Docker
 - **Tutor da turma:** aluno pergunta; resposta usa os materiais e avisos daquela turma como contexto.
 - **Gerador de questões:** professor informa tema/quantidade; IA sugere questões de múltipla escolha que o professor revisa antes de salvar.
 - **Alerta de risco:** cruza frequência e notas, aponta alunos perto de reprovar e gera um resumo explicativo para o professor. O cálculo de risco é determinístico (regras); a IA só redige a explicação.
-- Provedor por variáveis de ambiente, formato compatível com OpenAI (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`). Padrão: xAI Grok. Funciona também com Groq/OpenRouter trocando só as variáveis.
+- Provedor por variáveis de ambiente, formato compatível com OpenAI (`AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`). Padrão, inclusive na demo da Vercel: xAI Grok (decisão do Lucas). Funciona também com Groq/OpenRouter trocando só as variáveis.
 - Limite de uso por usuário (ex.: N chamadas/dia) e timeout; sem chave configurada, os recursos de IA mostram aviso amigável e o resto do sistema funciona.
 
 ## Restrições
@@ -99,7 +99,7 @@ Respostas às dúvidas da revisão do builder; o Lucas pode mudar qualquer uma.
 1. **Login de demo:** existe só com `DEMO_MODE=true`. O Docker local vem com `DEMO_MODE=true` no `.env.example` (é ambiente de teste); em produção real ficaria desligado. As contas de demo têm senha aleatória no seed e o botão "Entrar como…" só funciona com a flag ligada.
 2. **Arquivos:** uma camada de armazenamento única com dois destinos: pasta em volume no Docker e Vercel Blob (gratuito) na demo. Download sempre por rota autenticada que checa o direito (dono, professor da turma ou admin). Limite de tamanho e tipos permitidos (PDF, imagens, docx, zip). Trabalhos funcionam na demo.
 3. **Contexto do tutor:** usa título, descrição e texto dos materiais (texto extraído de PDF; links só pelo título/descrição) e os avisos da turma, cortados num limite de tamanho e colocados direto no prompt. Sem embeddings/pgvector na v1.
-4. **Regras de aprovação** (configuráveis por curso, com estes padrões): média ≥ 6,0 aprovado; 4,0–5,9 recuperação; < 4,0 reprovado por nota; nota final após recuperação = média entre média e prova de recuperação, aprovado se ≥ 5,0. Frequência < 75% das aulas **dadas** reprova por falta, independentemente da nota.
+4. **Regras de aprovação** (definidas pelo Lucas; configuráveis por curso, com estes padrões): média ≥ 7,0 aprovado; abaixo de 7,0 recuperação (não existe reprovação direta por nota). Após a recuperação: nota final = média entre média e prova de recuperação, aprovado se ≥ 5,0, senão reprovado por nota. Frequência < 75% das aulas **dadas** reprova por falta, independentemente da nota.
 5. **Demo:** restauração diária apaga tudo e recria o seed. Bloqueio de ações destrutivas vale para as contas de demo e os dados do seed. IA na demo: limite por sessão/IP e um teto global diário.
 6. **Anonimização:** irreversível; nome, e-mail e foto viram "Aluno #código"; notas, frequência e entregas continuam ligadas a esse registro anônimo para as estatísticas. Prazo padrão: 2 anos após arquivado. Roda por job agendado e por botão do admin.
 7. **Notificações:** só dentro do sistema, carregadas ao abrir a página e atualizadas periodicamente. Sem e-mail, sem tempo real.
