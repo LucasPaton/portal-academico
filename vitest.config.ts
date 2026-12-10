@@ -13,5 +13,7 @@ export default defineConfig({
     // CI: Postgres real via DATABASE_URL_TEST; local: PGlite em memória.
     env: { DATABASE_URL: process.env.DATABASE_URL_TEST ?? "pglite:memory" },
     setupFiles: ["./vitest.setup.db.ts"],
+    // Migração do PGlite no beforeAll pode passar de 10s com a máquina carregada.
+    hookTimeout: 60_000,
   },
 });
