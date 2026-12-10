@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, ilike, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { classes, courses, enrollments, subjects, users } from "@/db/schema";
+import { assessments, attendance, classes, courses, enrollments, grades, lessons, subjects, users } from "@/db/schema";
 import { assertClassAccess, requireRole } from "@/server/authz";
 import { DomainError, isUniqueViolation } from "@/server/errors";
 import type { CurrentUser } from "@/server/session";
@@ -102,6 +102,19 @@ export async function enrollStudent(actor: CurrentUser, classId: string, student
 
 export async function unenrollStudent(actor: CurrentUser, classId: string, studentId: string) {
   requireRole(actor, "admin");
+  const [att] = await db
+    .select({ id: attendance.id })
+    .from(attendance)
+    .innerJoin(lessons, eq(lessons.id, attendance.lessonId))
+    .where(and(eq(lessons.classId, classId), eq(attendance.studentId, studentId)))
+    .limit(1);
+  const [gr] = await db
+    .select({ id: grades.id })
+    .from(grades)
+    .innerJoin(assessments, eq(assessments.id, grades.assessmentId))
+    .where(and(eq(assessments.classId, classId), eq(grades.studentId, studentId)))
+    .limit(1);
+  if (att || gr) throw new DomainError("Aluno tem notas ou frequência registradas nesta turma");
   await db.delete(enrollments).where(and(eq(enrollments.classId, classId), eq(enrollments.studentId, studentId)));
 }
 
