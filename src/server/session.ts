@@ -1,0 +1,28 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+
+export type CurrentUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: "admin" | "professor" | "aluno";
+  mustChangePassword: boolean;
+};
+
+/** Usuário da sessão atual, ou null (sem sessão ou usuário arquivado). */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const s = await auth.api.getSession({ headers: await headers() });
+  if (!s) return null;
+  const u = s.user as typeof s.user & { role: CurrentUser["role"]; mustChangePassword?: boolean; archivedAt?: Date | null };
+  if (u.archivedAt) return null;
+  return { id: u.id, name: u.name, email: u.email, role: u.role, mustChangePassword: !!u.mustChangePassword };
+}
+
+/** Exige sessão; manda para /trocar-senha se a troca for obrigatória (exceto `allowPasswordChange`). */
+export async function requireUser(opts: { allowPasswordChange?: boolean } = {}): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.mustChangePassword && !opts.allowPasswordChange) redirect("/trocar-senha");
+  return user;
+}
