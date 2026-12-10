@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { classes, courses, enrollments, subjects, users } from "@/db/schema";
+import { assessments, classes, courses, enrollments, lessons, subjects, users } from "@/db/schema";
 
 const uid = () => crypto.randomUUID();
 const one = <T>(rows: T[]): T => rows[0];
@@ -23,4 +23,15 @@ export async function makeClass(v: { subjectId: string; professorId: string }) {
 
 export async function enroll(classId: string, studentId: string) {
   return one(await db.insert(enrollments).values({ classId, studentId }).returning());
+}
+
+export async function makeLesson(classId: string, date = "2026-03-02") {
+  return one(await db.insert(lessons).values({ classId, date, topic: "Tema" }).returning());
+}
+
+export async function makeAssessment(
+  classId: string,
+  o: { kind?: "regular" | "recuperacao"; weight?: string } = {},
+) {
+  return one(await db.insert(assessments).values({ classId, name: `Av ${uid()}`, ...o }).returning());
 }
