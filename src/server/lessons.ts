@@ -1,7 +1,7 @@
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { attendance, enrollments, lessons, users } from "@/db/schema";
-import type { attendanceStatusEnum } from "@/db/schema/grading";
+import { attendanceStatusEnum } from "@/db/schema/grading";
 import { assertClassAccess, canManageClass, ForbiddenError } from "@/server/authz";
 import { DomainError } from "@/server/errors";
 import type { CurrentUser } from "@/server/session";
@@ -28,8 +28,8 @@ async function manageLesson(actor: CurrentUser, lessonId: string) {
 
 export async function createLesson(actor: CurrentUser, classId: string, input: { date: string; topic: string }) {
   await assertManage(actor, classId);
-  if (!validDate(input.date)) throw new DomainError("Data inválida");
-  const topic = input.topic.trim();
+  if (typeof input.date !== "string" || !validDate(input.date)) throw new DomainError("Data inválida");
+  const topic = typeof input.topic === "string" ? input.topic.trim() : "";
   if (topic.length < 1 || topic.length > 200) throw new DomainError("Conteúdo deve ter entre 1 e 200 caracteres");
   return (await db.insert(lessons).values({ classId, date: input.date, topic }).returning())[0];
 }
@@ -67,6 +67,7 @@ export async function recordAttendance(
   entries: { studentId: string; status: AttendanceStatus }[],
 ) {
   const classId = await manageLesson(actor, lessonId);
+  if (entries.some((e) => !attendanceStatusEnum.enumValues.includes(e.status))) throw new DomainError("Status inválido");
   const ids = entries.map((e) => e.studentId);
   if (new Set(ids).size !== ids.length) throw new DomainError("Aluno repetido na chamada");
   if (!ids.length) return;
@@ -89,6 +90,11 @@ export async function attendanceSummary(actor: CurrentUser, classId: string, stu
     await assertClassAccess(actor, classId);
   } else {
     await assertManage(actor, classId);
+    const [enr] = await db
+      .select({ id: enrollments.id })
+      .from(enrollments)
+      .where(and(eq(enrollments.classId, classId), eq(enrollments.studentId, studentId)));
+    if (!enr) throw new DomainError("Aluno não matriculado nesta turma");
   }
   const rows = await db
     .select({ status: attendance.status, n: count() })

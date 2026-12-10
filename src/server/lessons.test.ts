@@ -8,7 +8,7 @@ import { unenrollStudent } from "@/server/catalog";
 import { ForbiddenError } from "@/server/authz";
 import { DomainError } from "@/server/errors";
 import {
-  attendanceSummary, createLesson, deleteLesson, getRollCall, listLessons, recordAttendance,
+  type AttendanceStatus, attendanceSummary, createLesson, deleteLesson, getRollCall, listLessons, recordAttendance,
 } from "@/server/lessons";
 
 beforeEach(resetDb);
@@ -35,6 +35,8 @@ describe("aulas", () => {
     await expect(createLesson(prof, cls.id, { date: "2027-02-30", topic: "x" })).rejects.toThrow("Data inválida");
     await expect(createLesson(prof, cls.id, { date: "02/03/2027", topic: "x" })).rejects.toThrow("Data inválida");
     await expect(createLesson(prof, cls.id, { date: "2027-02-01", topic: "  " })).rejects.toThrow("Conteúdo deve ter entre 1 e 200 caracteres");
+    await expect(createLesson(prof, cls.id, { date: "2027-02-01", topic: 5 as unknown as string })).rejects.toThrow("Conteúdo deve ter");
+    await expect(createLesson(prof, cls.id, { date: null as unknown as string, topic: "x" })).rejects.toThrow("Data inválida");
     await expect(createLesson(prof, cls.id, { date: "2027-02-01", topic: "x".repeat(201) })).rejects.toBeInstanceOf(DomainError);
   });
 
@@ -101,6 +103,15 @@ describe("chamada", () => {
     ).rejects.toBeInstanceOf(DomainError);
   });
 
+  it("status inválido → erro e nada gravado", async () => {
+    const { prof, a1, cls } = await setup();
+    const l = await makeLesson(cls.id);
+    await expect(
+      recordAttendance(prof, l.id, [{ studentId: a1.id, status: "xyz" as AttendanceStatus }]),
+    ).rejects.toThrow("Status inválido");
+    expect(await db.select().from(attendance)).toHaveLength(0);
+  });
+
   it("regravar atualiza, não duplica", async () => {
     const { prof, a1, cls } = await setup();
     const l = await makeLesson(cls.id);
@@ -122,6 +133,8 @@ describe("resumo de frequência", () => {
     expect(await attendanceSummary(a1, cls.id, a1.id)).toEqual({ given: 3, absences: 1, justified: 1 });
     expect(await attendanceSummary(admin, cls.id, a1.id)).toEqual({ given: 3, absences: 1, justified: 1 });
     await expect(attendanceSummary(a1, cls.id, a2.id)).rejects.toBeInstanceOf(ForbiddenError);
+    const { outsider } = await setup();
+    await expect(attendanceSummary(admin, cls.id, outsider.id)).rejects.toThrow("Aluno não matriculado nesta turma");
   });
 });
 
