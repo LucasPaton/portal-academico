@@ -29,11 +29,12 @@ test("professor lança nota 8,5 e a média recalcula", async ({ page }) => {
   const input = row.getByLabel(/^Prova 1 - /);
   const media = row.getByRole("cell").nth(5); // aluno, 3 provas, recuperação, média
   const before = await media.innerText();
-  await input.fill("8,5");
+  const novo = (await input.inputValue()) === "8,5" ? "9" : "8,5"; // independe do estado do banco
+  await input.fill(novo);
   await page.getByRole("button", { name: "Salvar notas de Prova 1" }).click();
   await expect(page.getByText("Notas salvas")).toBeVisible();
   await page.reload();
-  await expect(row.getByLabel(/^Prova 1 - /)).toHaveValue("8,5");
+  await expect(row.getByLabel(/^Prova 1 - /)).toHaveValue(novo);
   if (before !== "—") await expect(media).not.toHaveText(before);
 });
 
