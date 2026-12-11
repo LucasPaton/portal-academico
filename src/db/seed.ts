@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "./index";
-import { assessments, attendance, grades, lessons, users } from "./schema";
+import { assessments, attendance, grades, lessons, quizQuestions, quizSubmissions, quizzes, users } from "./schema";
 import { resetDb } from "./truncate";
 import { createClass, createCourse, createSubject, enrollStudent } from "@/server/catalog";
 import type { CurrentUser } from "@/server/session";
@@ -119,5 +119,27 @@ for (const m of matriculados) {
   await db.insert(grades).values(notas);
 }
 
-console.log(`seed concluído: 1 admin, ${profs.length} professores, ${alunos.length} alunos, 2 cursos, ${disciplinas.length} disciplinas, ${turmas.length} turmas, ${matriculas} matrículas`);
+// Questionários: um encerrado (com respostas) e um aberto por turma; prazos relativos à data do seed.
+const perguntas = [
+  { prompt: "Qual estrutura segue a ordem FIFO?", options: ["Pilha", "Fila", "Árvore", "Grafo"], correctIndex: 1 },
+  { prompt: "Qual comando SQL lê dados de uma tabela?", options: ["INSERT", "UPDATE", "SELECT"], correctIndex: 2 },
+  { prompt: "Qual é a complexidade da busca binária?", options: ["O(n)", "O(log n)", "O(n²)", "O(1)"], correctIndex: 1 },
+  { prompt: "HTTP 404 significa:", options: ["Erro no servidor", "Não encontrado", "Sem permissão"], correctIndex: 1 },
+];
+const agora = Date.now();
+let envios = 0;
+for (const t of turmas) {
+  const [fechado] = await db.insert(quizzes).values({ classId: t.id, title: "Questionário diagnóstico", dueAt: new Date(agora - 7 * 86400000) }).returning({ id: quizzes.id });
+  const [aberto] = await db.insert(quizzes).values({ classId: t.id, title: "Questionário de revisão", dueAt: new Date(agora + 30 * 86400000) }).returning({ id: quizzes.id });
+  for (const quizId of [fechado.id, aberto.id]) await db.insert(quizQuestions).values(perguntas.map((q, position) => ({ quizId, position, ...q })));
+  for (const m of matriculados.filter((x) => x.classId === t.id)) {
+    // ~70% de acerto por questão
+    const answers = perguntas.map((q) => (rand() < 0.7 ? q.correctIndex : (q.correctIndex + 1) % q.options.length));
+    const score = answers.filter((a, i) => a === perguntas[i].correctIndex).length;
+    await db.insert(quizSubmissions).values({ quizId: fechado.id, studentId: m.studentId, answers, score });
+    envios++;
+  }
+}
+
+console.log(`seed concluído: 1 admin, ${profs.length} professores, ${alunos.length} alunos, 2 cursos, ${disciplinas.length} disciplinas, ${turmas.length} turmas, ${matriculas} matrículas, ${turmas.length * 2} questionários, ${envios} respostas`);
 process.exit(0);
