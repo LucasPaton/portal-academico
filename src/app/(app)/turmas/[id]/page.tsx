@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { ActionButton } from "@/components/action-button";
 import { FormDialog } from "@/components/form-dialog";
 import { SelectField } from "@/components/select-field";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { enrollStudentAction, unenrollStudentAction } from "@/app/(app)/admin/turmas/actions";
 import { ClassTabs } from "@/components/class-tabs";
@@ -37,6 +39,9 @@ export default async function TurmaDetalhePage(props: PageProps<"/turmas/[id]">)
         <p className="text-sm text-muted-foreground">{detail.course.name} · {detail.class.term} · Prof. {detail.professorName}</p>
       </div>
       {manages && <ClassTabs classId={id} active="alunos" />}
+      {user.role === "aluno" && (
+        <Link href={`/turmas/${id}/questionarios`} className={buttonVariants({ variant: "outline" })}>Questionários</Link>
+      )}
       {mine && (
         <section className="space-y-3 rounded-lg border p-4">
           <div className="flex items-center justify-between">
