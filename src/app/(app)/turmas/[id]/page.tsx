@@ -5,7 +5,8 @@ import { FormDialog } from "@/components/form-dialog";
 import { SelectField } from "@/components/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { enrollStudentAction, unenrollStudentAction } from "@/app/(app)/admin/turmas/actions";
-import { ForbiddenError } from "@/server/authz";
+import { ClassTabs } from "@/components/class-tabs";
+import { canManageClass, ForbiddenError } from "@/server/authz";
 import { getClassDetail, listPeople } from "@/server/catalog";
 import { requireUser } from "@/server/session";
 
@@ -20,6 +21,7 @@ export default async function TurmaDetalhePage(props: PageProps<"/turmas/[id]">)
   const isAdmin = user.role === "admin";
   const enrolled = new Set(detail.students.map((s) => s.id));
   const candidates = isAdmin ? (await listPeople(user, "aluno")).filter((a) => !enrolled.has(a.id)) : [];
+  const manages = await canManageClass(user, id);
   const showEmail = user.role !== "aluno";
   return (
     <div className="space-y-4">
@@ -27,6 +29,7 @@ export default async function TurmaDetalhePage(props: PageProps<"/turmas/[id]">)
         <h1 className="text-2xl font-semibold">{detail.subject.name} - {detail.class.name}</h1>
         <p className="text-sm text-muted-foreground">{detail.course.name} · {detail.class.term} · Prof. {detail.professorName}</p>
       </div>
+      {manages && <ClassTabs classId={id} active="alunos" />}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-medium">Alunos matriculados ({detail.students.length})</h2>
         {isAdmin && (

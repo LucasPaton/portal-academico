@@ -37,6 +37,17 @@ export async function guard(path: string, fn: (actor: CurrentUser) => Promise<vo
 /** Número de campo de formulário: vazio é erro (não vira 0). */
 export const num = (msg: string) => z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number(msg));
 
+/** Nota de campo de formulário: "7,5" ou "7.5"; vazio → null; fora de 0–10 é erro. */
+export const grade = (msg = "Nota inválida") =>
+  z.preprocess(
+    (v) => {
+      const s = typeof v === "string" ? v.trim().replace(",", ".") : v;
+      if (s === "" || s == null) return null;
+      return typeof s === "string" && /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : undefined;
+    },
+    z.number(msg).min(0, "Nota deve estar entre 0 e 10").max(10, "Nota deve estar entre 0 e 10").nullable(),
+  );
+
 /** Valida FormData com zod; devolve a primeira mensagem de erro como DomainError. */
 export function formData<T>(schema: ZodType<T>, fd: FormData, extra: object = {}): T {
   const r = schema.safeParse({ ...Object.fromEntries(fd), ...extra });
