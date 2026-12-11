@@ -6,6 +6,10 @@ import { SelectField } from "@/components/select-field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { enrollStudentAction, unenrollStudentAction } from "@/app/(app)/admin/turmas/actions";
 import { ClassTabs } from "@/components/class-tabs";
+import { StandingBadge } from "@/components/standing-badge";
+import { brNum, brPct } from "@/lib/format";
+import { attendanceSummary } from "@/server/lessons";
+import { studentStanding } from "@/server/grades";
 import { canManageClass, ForbiddenError } from "@/server/authz";
 import { getClassDetail, listPeople } from "@/server/catalog";
 import { requireUser } from "@/server/session";
@@ -22,6 +26,9 @@ export default async function TurmaDetalhePage(props: PageProps<"/turmas/[id]">)
   const enrolled = new Set(detail.students.map((s) => s.id));
   const candidates = isAdmin ? (await listPeople(user, "aluno")).filter((a) => !enrolled.has(a.id)) : [];
   const manages = await canManageClass(user, id);
+  const mine = user.role === "aluno"
+    ? await Promise.all([studentStanding(user, id, user.id), attendanceSummary(user, id, user.id)])
+    : null;
   const showEmail = user.role !== "aluno";
   return (
     <div className="space-y-4">
@@ -30,6 +37,38 @@ export default async function TurmaDetalhePage(props: PageProps<"/turmas/[id]">)
         <p className="text-sm text-muted-foreground">{detail.course.name} · {detail.class.term} · Prof. {detail.professorName}</p>
       </div>
       {manages && <ClassTabs classId={id} active="alunos" />}
+      {mine && (
+        <section className="space-y-3 rounded-lg border p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-medium">Meu desempenho</h2>
+            <StandingBadge status={mine[0].standing.status} />
+          </div>
+          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+            <div><dt className="text-muted-foreground">Média</dt><dd className="text-xl font-semibold">{brNum(mine[0].standing.average)}</dd></div>
+            {mine[0].standing.finalGrade !== null && (
+              <div><dt className="text-muted-foreground">Recuperação/Final</dt><dd className="text-xl font-semibold">{brNum(mine[0].standing.finalGrade)}</dd></div>
+            )}
+            <div>
+              <dt className="text-muted-foreground">Frequência</dt>
+              <dd className="text-xl font-semibold">{mine[0].standing.attendancePct === null ? "—" : brPct(mine[0].standing.attendancePct)}</dd>
+              <dd className="text-muted-foreground">{mine[1].given} aulas · {mine[1].absences} faltas · {mine[1].justified} justificadas</dd>
+            </div>
+          </dl>
+          <Table>
+            <TableHeader><TableRow><TableHead>Avaliação</TableHead><TableHead>Peso</TableHead><TableHead>Nota</TableHead></TableRow></TableHeader>
+            <TableBody>
+              {mine[0].grades.map((g) => (
+                <TableRow key={g.assessmentId}>
+                  <TableCell>{g.name}</TableCell>
+                  <TableCell>{g.kind === "recuperacao" ? "Recuperação" : brNum(Number(g.weight))}</TableCell>
+                  <TableCell>{brNum(g.value)}</TableCell>
+                </TableRow>
+              ))}
+              {!mine[0].grades.length && <TableRow><TableCell colSpan={3} className="text-center text-muted-foreground">Nenhuma avaliação lançada</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        </section>
+      )}
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-medium">Alunos matriculados ({detail.students.length})</h2>
         {isAdmin && (

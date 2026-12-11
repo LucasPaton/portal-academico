@@ -8,7 +8,7 @@ import { StandingBadge } from "@/components/standing-badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { brNumber } from "@/lib/format";
+import { brNumber, brPct } from "@/lib/format";
 import { canManageClass } from "@/server/authz";
 import { getClassDetail } from "@/server/catalog";
 import { gradebook } from "@/server/grades";
@@ -80,7 +80,7 @@ export default async function NotasPage(props: PageProps<"/turmas/[id]/notas">) 
                 );
               })}
               <TableCell>{r.standing.average === null ? "—" : brNumber.format(r.standing.average)}</TableCell>
-              <TableCell>{r.standing.attendancePct === null ? "—" : `${r.standing.attendancePct.toFixed(1).replace(".", ",")}%`}</TableCell>
+              <TableCell>{r.standing.attendancePct === null ? "—" : brPct(r.standing.attendancePct)}</TableCell>
               <TableCell><StandingBadge status={r.standing.status} /></TableCell>
             </TableRow>
           ))}

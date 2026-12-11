@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, GraduationCap, LayoutDashboard, School, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, FileText, GraduationCap, LayoutDashboard, School, Users, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/sidebar";
 import type { NavItem } from "@/lib/navigation";
 
-const icons: Record<string, LucideIcon> = { LayoutDashboard, Users, GraduationCap, BookOpen, School };
+const icons: Record<string, LucideIcon> = { LayoutDashboard, Users, GraduationCap, BookOpen, School, FileText };
 
 export function AppSidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();

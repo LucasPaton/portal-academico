@@ -15,5 +15,6 @@ export function navigationFor(role: Role): NavItem[] {
       { label: "Turmas", href: "/admin/turmas", icon: "School" },
     ];
   }
+  if (role === "aluno") return [painel, minhasTurmas, { label: "Boletim", href: "/boletim", icon: "FileText" }];
   return [painel, minhasTurmas];
 }

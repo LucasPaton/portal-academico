@@ -15,4 +15,8 @@ describe("navigationFor", () => {
     expect(labels).toContain("Usuários");
     expect(labels).toContain("Turmas");
   });
+  it("Boletim só para aluno", () => {
+    expect(navigationFor("aluno").map((i) => i.label)).toEqual(["Painel", "Minhas turmas", "Boletim"]);
+    expect(navigationFor("professor").map((i) => i.label)).not.toContain("Boletim");
+  });
 });

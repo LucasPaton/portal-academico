@@ -1,11 +1,24 @@
 import { and, count, countDistinct, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { classes, enrollments, users } from "@/db/schema";
+import { gradebook, reportCard } from "./grades";
+import { brPct } from "@/lib/format";
 import type { CurrentUser } from "./session";
 
 export type Indicator = { label: string; value: string; caption?: string };
 
-/** Contagens do painel por papel (indicadores reais; frequência chega na Fase 2). */
+// ponytail: um gradebook por turma (N consultas); se as turmas crescerem, trocar por agregado SQL.
+async function inRecovery(u: CurrentUser) {
+  const mine = await db.select({ id: classes.id }).from(classes).where(eq(classes.professorId, u.id));
+  let total = 0;
+  for (const { id } of mine) {
+    const { rows } = await gradebook(u, id);
+    total += rows.filter(({ standing: s }) => s.status === "recuperacao" || s.status.startsWith("reprovado")).length;
+  }
+  return total;
+}
+
+/** Contagens do painel por papel (indicadores reais). */
 export async function dashboardIndicators(u: CurrentUser): Promise<Indicator[]> {
   const n = async (q: Promise<{ n: number }[]>) => String((await q)[0].n);
   if (u.role === "admin") {
@@ -28,9 +41,11 @@ export async function dashboardIndicators(u: CurrentUser): Promise<Indicator[]> 
             .innerJoin(classes, eq(classes.id, enrollments.classId)).where(mine),
         ),
       },
-      { label: "Disciplinas", value: await n(db.select({ n: countDistinct(classes.subjectId) }).from(classes).where(mine)) },
+      { label: "Alunos em recuperação", value: String(await inRecovery(u)) },
     ];
   }
+  const card = await reportCard(u);
+  const pcts = card.map((c) => c.standing.attendancePct).filter((p): p is number => p !== null);
   const rows = await db
     .select({ turmas: count(), disciplinas: countDistinct(classes.subjectId) })
     .from(classes)
@@ -39,6 +54,6 @@ export async function dashboardIndicators(u: CurrentUser): Promise<Indicator[]> 
   return [
     { label: "Minhas turmas", value: String(rows[0].turmas) },
     { label: "Disciplinas", value: String(rows[0].disciplinas) },
-    { label: "Frequência", value: "—", caption: "disponível na Fase 2" },
+    { label: "Frequência", value: pcts.length ? brPct(pcts.reduce((a, b) => a + b, 0) / pcts.length) : "—" },
   ];
 }
