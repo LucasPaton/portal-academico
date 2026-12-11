@@ -69,6 +69,16 @@ Regras de aprovação (limites editáveis por curso):
 
 O professor monta questionários de múltipla escolha por turma (2 a 6 alternativas por questão) com prazo até 23:59 (horário de Brasília) da data escolhida. O aluno responde **uma única vez** dentro do prazo, e a correção é automática. Antes do prazo o aluno não recebe o gabarito nem a nota (nem no HTML da página); depois do prazo vê a nota, as próprias respostas e o gabarito. O professor vê o percentual de acerto e a distribuição de respostas por questão, a nota de cada aluno e, depois do prazo, pode **lançar o questionário no boletim** como avaliação com peso (nota = acertos/total × 10).
 
+## Painéis e boletim em PDF
+
+O **Painel** mostra gráficos por papel, com as cores do tema claro ou escuro:
+
+- Admin: alunos por curso e situação de todas as matrículas.
+- Professor: média e frequência de cada turma, e a lista de alunos em risco (recuperação ou reprovados).
+- Aluno: média e frequência por disciplina.
+
+No **Boletim**, o botão **Baixar PDF** gera o boletim do aluno logado (números em PT-BR). Só o próprio aluno baixa o seu; qualquer outro perfil recebe 404.
+
 ## Roteiro
 
 1. **Fundação** ✅ — base, Docker, banco, autenticação, autorização, layout/temas, cadastros do admin, seed, CI.
@@ -76,5 +86,5 @@ O professor monta questionários de múltipla escolha por turma (2 a 6 alternati
 3. **Trabalhos e Questionários** — questionários com tentativa única ✅; trabalhos (arquivos, entregas e correção) a seguir.
 4. **Comunicação** — fórum por turma, avisos, materiais, notificações, calendário.
 5. **IA** — tutor da turma, gerador de questões, alerta de risco, limites de uso.
-6. **Painéis, PDF e LGPD** — gráficos por papel, boletim em PDF, arquivamento e anonimização.
+6. **Painéis, PDF e LGPD** — gráficos por papel ✅, boletim em PDF ✅, arquivamento e anonimização.
 7. **Demo pública** — Vercel + Neon, restauração diária, README final com prints.

@@ -25,13 +25,19 @@ async function manageAssessment(actor: CurrentUser, assessmentId: string) {
   return a.classId;
 }
 
-async function classInfo(classId: string) {
-  const [c] = await db
+/** Chave de mapas por matrícula. */
+const key = (classId: string, studentId: string) => `${classId}:${studentId}`;
+
+async function classInfos(classIds: string[]) {
+  const rows = await db
     .select({
+      classId: classes.id,
       subjectName: subjects.name,
       className: classes.name,
       term: classes.term,
       professorName: users.name,
+      courseId: courses.id,
+      courseName: courses.name,
       minAverage: courses.minAverage,
       minRecoveryGrade: courses.minRecoveryGrade,
       minAttendancePct: courses.minAttendancePct,
@@ -40,31 +46,45 @@ async function classInfo(classId: string) {
     .innerJoin(subjects, eq(subjects.id, classes.subjectId))
     .innerJoin(courses, eq(courses.id, subjects.courseId))
     .innerJoin(users, eq(users.id, classes.professorId))
-    .where(eq(classes.id, classId));
-  if (!c) throw new ForbiddenError();
-  const rules: Rules = {
-    minAverage: toNum(c.minAverage),
-    minRecoveryGrade: toNum(c.minRecoveryGrade),
-    minAttendancePct: c.minAttendancePct,
-  };
-  return { ...c, rules };
+    .where(inArray(classes.id, classIds));
+  return new Map(
+    rows.map((c) => {
+      const rules: Rules = {
+        minAverage: toNum(c.minAverage),
+        minRecoveryGrade: toNum(c.minRecoveryGrade),
+        minAttendancePct: c.minAttendancePct,
+      };
+      return [c.classId, { ...c, rules }];
+    }),
+  );
 }
 
-/** Avaliações da turma: regulares antes da recuperação; depois data (sem data por último) e nome. */
-async function classAssessments(classId: string) {
+async function classInfo(classId: string) {
+  const c = (await classInfos([classId])).get(classId);
+  if (!c) throw new ForbiddenError();
+  return c;
+}
+
+/** Avaliações por turma: regulares antes da recuperação; depois data (sem data por último) e nome. */
+async function assessmentsByClass(classIds: string[]) {
   const rows = await db
-    .select({ id: assessments.id, name: assessments.name, kind: assessments.kind, weight: assessments.weight, date: assessments.date })
+    .select({ id: assessments.id, classId: assessments.classId, name: assessments.name, kind: assessments.kind, weight: assessments.weight, date: assessments.date })
     .from(assessments)
-    .where(eq(assessments.classId, classId));
-  return rows
-    .map((r) => ({ id: r.id, name: r.name, kind: r.kind, weight: toNum(r.weight), date: r.date }))
+    .where(inArray(assessments.classId, classIds));
+  const sorted = rows
+    .map((r) => ({ id: r.id, classId: r.classId, name: r.name, kind: r.kind, weight: toNum(r.weight), date: r.date }))
     .sort(
       (a, b) =>
         Number(a.kind === "recuperacao") - Number(b.kind === "recuperacao") ||
         (a.date ?? "9999").localeCompare(b.date ?? "9999") ||
         a.name.localeCompare(b.name),
     );
+  const m = new Map<string, typeof sorted>();
+  for (const a of sorted) m.set(a.classId, [...(m.get(a.classId) ?? []), a]);
+  return m;
 }
+
+const classAssessments = async (classId: string) => (await assessmentsByClass([classId])).get(classId) ?? [];
 
 type Assessment = Awaited<ReturnType<typeof classAssessments>>[number];
 
@@ -79,43 +99,38 @@ function standingOf(rules: Rules, list: Assessment[], values: Map<string, number
   });
 }
 
-/** Faltas (falta + justificada não conta) e aulas dadas por aluno, numa consulta só. */
-async function attendanceByStudent(classId: string, studentIds?: string[]) {
+/** Faltas (falta + justificada não conta) e aulas dadas por matrícula (`key`), numa consulta só. */
+async function attendanceByStudent(classIds: string[], studentIds?: string[]) {
   const rows = await db
-    .select({ studentId: attendance.studentId, status: attendance.status, n: sql<number>`count(*)::int` })
+    .select({ classId: lessons.classId, studentId: attendance.studentId, status: attendance.status, n: sql<number>`count(*)::int` })
     .from(attendance)
     .innerJoin(lessons, eq(lessons.id, attendance.lessonId))
-    .where(
-      studentIds
-        ? and(eq(lessons.classId, classId), inArray(attendance.studentId, studentIds))
-        : eq(lessons.classId, classId),
-    )
-    .groupBy(attendance.studentId, attendance.status);
+    .where(and(inArray(lessons.classId, classIds), studentIds && inArray(attendance.studentId, studentIds)))
+    .groupBy(lessons.classId, attendance.studentId, attendance.status);
   const m = new Map<string, Att>();
   for (const r of rows) {
-    const a = m.get(r.studentId) ?? { given: 0, absences: 0 };
+    const k = key(r.classId, r.studentId);
+    const a = m.get(k) ?? { given: 0, absences: 0 };
     a.given += r.n;
     if (r.status === "falta") a.absences += r.n;
-    m.set(r.studentId, a);
+    m.set(k, a);
   }
   return m;
 }
 
-async function gradesByStudent(classId: string, studentIds?: string[]) {
+/** Notas por matrícula (`key`) → avaliação → valor, numa consulta só. */
+async function gradesByStudent(classIds: string[], studentIds?: string[]) {
   const rows = await db
-    .select({ studentId: grades.studentId, assessmentId: grades.assessmentId, value: grades.value })
+    .select({ classId: assessments.classId, studentId: grades.studentId, assessmentId: grades.assessmentId, value: grades.value })
     .from(grades)
     .innerJoin(assessments, eq(assessments.id, grades.assessmentId))
-    .where(
-      studentIds
-        ? and(eq(assessments.classId, classId), inArray(grades.studentId, studentIds))
-        : eq(assessments.classId, classId),
-    );
+    .where(and(inArray(assessments.classId, classIds), studentIds && inArray(grades.studentId, studentIds)));
   const m = new Map<string, Map<string, number>>();
   for (const r of rows) {
-    const g = m.get(r.studentId) ?? new Map<string, number>();
+    const k = key(r.classId, r.studentId);
+    const g = m.get(k) ?? new Map<string, number>();
     g.set(r.assessmentId, toNum(r.value));
-    m.set(r.studentId, g);
+    m.set(k, g);
   }
   return m;
 }
@@ -195,13 +210,13 @@ export async function gradebook(actor: CurrentUser, classId: string) {
     .innerJoin(users, eq(users.id, enrollments.studentId))
     .where(eq(enrollments.classId, classId))
     .orderBy(users.name);
-  const [gm, am] = await Promise.all([gradesByStudent(classId), attendanceByStudent(classId)]);
+  const [gm, am] = await Promise.all([gradesByStudent([classId]), attendanceByStudent([classId])]);
   const rows = students.map((student) => {
-    const values = gm.get(student.id) ?? new Map<string, number>();
+    const values = gm.get(key(classId, student.id)) ?? new Map<string, number>();
     return {
       student,
       grades: Object.fromEntries(list.map((a) => [a.id, values.get(a.id) ?? null])) as Record<string, number | null>,
-      standing: standingOf(info.rules, list, values, am.get(student.id) ?? NO_ATT),
+      standing: standingOf(info.rules, list, values, am.get(key(classId, student.id)) ?? NO_ATT),
     };
   });
   return { assessments: list.map(({ id, name, kind, weight }) => ({ id, name, kind, weight })), rows };
@@ -225,8 +240,8 @@ export async function studentStanding(actor: CurrentUser, classId: string, stude
 async function standingFor(classId: string, studentId: string) {
   const info = await classInfo(classId);
   const list = await classAssessments(classId);
-  const values = (await gradesByStudent(classId, [studentId])).get(studentId) ?? new Map<string, number>();
-  const att = (await attendanceByStudent(classId, [studentId])).get(studentId) ?? NO_ATT;
+  const values = (await gradesByStudent([classId], [studentId])).get(key(classId, studentId)) ?? new Map<string, number>();
+  const att = (await attendanceByStudent([classId], [studentId])).get(key(classId, studentId)) ?? NO_ATT;
   return {
     standing: standingOf(info.rules, list, values, att),
     grades: list.map((a) => ({
@@ -239,23 +254,45 @@ async function standingFor(classId: string, studentId: string) {
   };
 }
 
+/**
+ * Situação de cada matrícula das turmas dadas (ou só do aluno `studentId`), em 5 consultas
+ * qualquer que seja o número de turmas. Não autoriza: quem chama escolhe as turmas.
+ */
+export async function classStandings(classIds: string[], studentId?: string) {
+  if (!classIds.length) return [];
+  const only = studentId ? [studentId] : undefined;
+  const [infos, lists, students, gm, am] = await Promise.all([
+    classInfos(classIds),
+    assessmentsByClass(classIds),
+    db
+      .select({ classId: enrollments.classId, id: users.id, name: users.name })
+      .from(enrollments)
+      .innerJoin(users, eq(users.id, enrollments.studentId))
+      .where(and(inArray(enrollments.classId, classIds), only && inArray(enrollments.studentId, only)))
+      .orderBy(users.name),
+    gradesByStudent(classIds, only),
+    attendanceByStudent(classIds, only),
+  ]);
+  return students.flatMap(({ classId, ...student }) => {
+    const info = infos.get(classId);
+    if (!info) return [];
+    const k = key(classId, student.id);
+    const { subjectName, className, term, professorName, courseId, courseName, rules } = info;
+    const standing = standingOf(rules, lists.get(classId) ?? [], gm.get(k) ?? new Map<string, number>(), am.get(k) ?? NO_ATT);
+    return [{ classId, subjectName, className, term, professorName, courseId, courseName, student, standing }];
+  });
+}
+
 export async function reportCard(actor: CurrentUser) {
   requireRole(actor, "aluno");
   const mine = await db
     .select({ classId: enrollments.classId })
     .from(enrollments)
     .where(eq(enrollments.studentId, actor.id));
-  const out = [];
-  for (const { classId } of mine) {
-    const [info, { standing }] = await Promise.all([classInfo(classId), standingFor(classId, actor.id)]);
-    out.push({
-      classId,
-      subjectName: info.subjectName,
-      className: info.className,
-      term: info.term,
-      professorName: info.professorName,
-      standing,
-    });
-  }
-  return out.sort((a, b) => a.subjectName.localeCompare(b.subjectName) || a.className.localeCompare(b.className));
+  const rows = await classStandings(mine.map((m) => m.classId), actor.id);
+  return rows
+    .map(({ classId, subjectName, className, term, professorName, standing }) => ({
+      classId, subjectName, className, term, professorName, standing,
+    }))
+    .sort((a, b) => a.subjectName.localeCompare(b.subjectName) || a.className.localeCompare(b.className));
 }

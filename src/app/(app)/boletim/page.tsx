@@ -1,5 +1,7 @@
+import { Download } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StandingBadge } from "@/components/standing-badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { brNum, brPct } from "@/lib/format";
 import { reportCard } from "@/server/grades";
@@ -11,7 +13,13 @@ export default async function BoletimPage() {
   const rows = await reportCard(user);
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Boletim</h1>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold">Boletim</h1>
+        {/* link simples: o download é uma rota GET autenticada, sem JS */}
+        <a href="/boletim/pdf" download className={buttonVariants({ variant: "outline" })}>
+          <Download aria-hidden /> Baixar PDF
+        </a>
+      </div>
       <Table>
         <TableHeader>
           <TableRow>
