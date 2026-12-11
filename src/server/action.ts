@@ -54,3 +54,37 @@ export function formData<T>(schema: ZodType<T>, fd: FormData, extra: object = {}
   if (!r.success) throw new DomainError(r.error.issues[0].message);
   return r.data;
 }
+
+/** Campos `prefix[<id>]` do FormData → pares [id, valor]. */
+export function bracketed(fd: FormData, prefix: string): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [k, v] of fd) {
+    if (typeof v === "string" && k.startsWith(`${prefix}[`) && k.endsWith("]") && k.length > prefix.length + 2)
+      out.push([k.slice(prefix.length + 1, -1), v]);
+  }
+  return out;
+}
+
+const attendanceStatus = z.enum(["presente", "falta", "justificada"], "Status inválido");
+const studentId = z.uuid("Aluno inválido");
+
+export function parseRollCall(fd: FormData) {
+  const entries = bracketed(fd, "status").map(([id, s]) => ({
+    studentId: formData(z.object({ id: studentId, s: attendanceStatus }), new FormData(), { id, s }).id,
+    status: attendanceStatus.parse(s),
+  }));
+  if (!entries.length) throw new DomainError("Nenhum aluno para salvar");
+  return entries;
+}
+
+export function parseGrades(fd: FormData) {
+  const entries = bracketed(fd, "grade").map(([id, raw]) => {
+    const g = grade().safeParse(raw);
+    if (!g.success) throw new DomainError(g.error.issues[0].message);
+    const sid = studentId.safeParse(id);
+    if (!sid.success) throw new DomainError(sid.error.issues[0].message);
+    return { studentId: sid.data, value: g.data };
+  });
+  if (!entries.length) throw new DomainError("Nenhum aluno para salvar");
+  return entries;
+}

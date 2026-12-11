@@ -57,7 +57,7 @@ export default async function NotasPage(props: PageProps<"/turmas/[id]/notas">) 
                   <ActionButton action={deleteAssessmentAction.bind(null, id, a.id)}
                     confirm="Excluir avaliação? As notas lançadas nela também serão apagadas.">Excluir</ActionButton>
                 </div>
-                <GradeColumnForm id={`grades-${a.id}`} action={saveGradesAction.bind(null, id, a.id)} />
+                <GradeColumnForm id={`grades-${a.id}`} label={`Salvar notas de ${a.name}`} action={saveGradesAction.bind(null, id, a.id)} />
               </TableHead>
             ))}
             <TableHead>Média</TableHead>
