@@ -41,7 +41,7 @@ export async function dashboardIndicators(u: CurrentUser): Promise<Indicator[]> 
             .innerJoin(classes, eq(classes.id, enrollments.classId)).where(mine),
         ),
       },
-      { label: "Alunos em recuperação", value: String(await inRecovery(u)) },
+      { label: "Alunos em risco", value: String(await inRecovery(u)) },
     ];
   }
   const card = await reportCard(u);

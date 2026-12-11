@@ -1,8 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetDb } from "@/db/test-utils";
-import { enroll, makeAssessment, makeClass, makeCourse, makeSubject, makeUser } from "@/db/test-factories";
+import { enroll, makeAssessment, makeClass, makeLesson, makeCourse, makeSubject, makeUser } from "@/db/test-factories";
 import { recordGrades } from "@/server/grades";
-import { makeLesson } from "@/db/test-factories";
 import { recordAttendance } from "@/server/lessons";
 import { dashboardIndicators } from "@/server/dashboard";
 
@@ -50,7 +49,7 @@ describe("dashboardIndicators", () => {
     expect((await values(a))[2]).toBe("90,0%");
   });
 
-  it("professor: alunos em recuperação", async () => {
+  it("professor: alunos em risco", async () => {
     const prof = await makeUser("professor");
     const a = await makeUser("aluno");
     const b = await makeUser("aluno");
@@ -60,6 +59,6 @@ describe("dashboardIndicators", () => {
     await enroll(c.id, b.id);
     const as = await makeAssessment(c.id);
     await recordGrades(prof, as.id, [{ studentId: a.id, value: 3 }, { studentId: b.id, value: 9 }]);
-    expect((await dashboardIndicators(prof)).map((i) => [i.label, i.value])).toContainEqual(["Alunos em recuperação", "1"]);
+    expect((await dashboardIndicators(prof)).map((i) => [i.label, i.value])).toContainEqual(["Alunos em risco", "1"]);
   });
 });
