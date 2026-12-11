@@ -53,20 +53,22 @@ Com `DEMO_MODE=true`, a tela de login mostra os botões **Entrar como Admin / Pr
 - `professor@demo.portal`
 - `aluno@demo.portal`
 
-O seed cria 1 admin, 3 professores, 30 alunos, 2 cursos, 6 disciplinas e 6 turmas (2027.1).
+O seed cria 1 admin, 3 professores, 30 alunos, 2 cursos, 6 disciplinas e 6 turmas (2027.1), cada uma com 12 aulas, chamada de todos os matriculados, 3 avaliações (pesos 2, 3 e 5) e recuperação. Há alunos em todas as situações (aprovado, recuperação, aprovado após recuperação, reprovado por nota e reprovado por falta); `aluno@demo.portal` tem uma turma aprovada e outra em recuperação, então o boletim mostra emblemas variados e o painel mostra "Alunos em recuperação" maior que zero.
 
-## Regras de aprovação (Fase 2: lançamento de notas e frequência)
+## Frequência, notas e boletim
 
-A lógica de notas e frequência chega na Fase 2; hoje só os limites já ficam gravados por curso (editáveis em Cursos). Regras previstas:
+O professor cria aulas por turma e faz a chamada (presente, falta ou justificada); também define avaliações com peso, uma recuperação opcional por turma e lança as notas em uma planilha da turma. O aluno acompanha tudo no **Boletim**, com média, frequência e situação por turma.
 
-- Média ≥ 7,0: aprovado.
+Regras de aprovação (limites editáveis por curso):
+
+- Média ponderada ≥ 7,0: aprovado.
 - Abaixo disso, vai para recuperação; a nota final é a média entre a média e a prova de recuperação, e o aluno é aprovado com nota final ≥ 5,0.
 - Frequência abaixo de 75%: reprovado por falta.
 
 ## Roteiro
 
 1. **Fundação** ✅ — base, Docker, banco, autenticação, autorização, layout/temas, cadastros do admin, seed, CI.
-2. **Frequência e Notas** — aulas e chamada, avaliações com peso, regras de aprovação, boletim.
+2. **Frequência e Notas** ✅ — aulas e chamada, avaliações com peso, regras de aprovação, boletim.
 3. **Trabalhos e Questionários** — armazenamento de arquivos, entregas e correção, questionários com tentativa única.
 4. **Comunicação** — fórum por turma, avisos, materiais, notificações, calendário.
 5. **IA** — tutor da turma, gerador de questões, alerta de risco, limites de uso.

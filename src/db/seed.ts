@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "./index";
-import { users } from "./schema";
+import { assessments, attendance, grades, lessons, users } from "./schema";
 import { resetDb } from "./truncate";
 import { createClass, createCourse, createSubject, enrollStudent } from "@/server/catalog";
 import type { CurrentUser } from "@/server/session";
@@ -70,6 +70,7 @@ for (const [i, [curso, nome, horas]] of disciplinas.entries()) {
   turmas.push(await createClass(system, { subjectId: s.id, professorId: profs[i % 3].id, term: "2027.1", name: "Turma A" }));
 }
 
+const matriculados: { classId: string; studentId: string; first: boolean }[] = [];
 let matriculas = 0;
 for (const a of alunos) {
   const n = 2 + Math.floor(rand() * 3); // 2–4 turmas
@@ -77,8 +78,45 @@ for (const a of alunos) {
   for (let k = 0; k < n; k++) {
     const [t] = pool.splice(Math.floor(rand() * pool.length), 1);
     await enrollStudent(system, t.id, a.id);
+    matriculados.push({ classId: t.id, studentId: a.id, first: a === alunos[0] });
     matriculas++;
   }
+}
+
+// Aulas, chamada e notas (determinístico): 12 aulas semanais a partir de 2027-02-01,
+// avaliações de peso 2/3/5 e um perfil de situação por matrícula.
+const day = (base: string, plus: number) => new Date(Date.parse(`${base}T00:00:00Z`) + plus * 86400000).toISOString().slice(0, 10);
+const topics = ["Apresentação da disciplina", "Conceitos básicos", "Exercícios práticos", "Estudo de caso", "Revisão", "Tópicos avançados"];
+type Perfil = { notas: number[]; rec?: number; faltas?: number };
+const perfis: Record<string, Perfil> = {
+  aprovado: { notas: [8, 8.5, 9] },
+  aprovadoB: { notas: [7, 7.5, 8] },
+  recuperacao: { notas: [5, 6, 5.5] },
+  aprovadoPosRec: { notas: [5, 6, 5.5], rec: 7 },
+  reprovadoNota: { notas: [3, 4, 3.5], rec: 4 },
+  reprovadoFalta: { notas: [8, 9, 8.5], faltas: 5 },
+};
+const ciclo = ["aprovado", "aprovadoB", "recuperacao", "aprovadoPosRec", "aprovado", "reprovadoNota", "aprovadoB", "reprovadoFalta"];
+const pesos = ["2.00", "3.00", "5.00"];
+const porTurma = new Map<string, { lessonIds: string[]; assessIds: string[]; recId: string }>();
+for (const t of turmas) {
+  const ls = await db.insert(lessons).values(Array.from({ length: 12 }, (_, i) => ({ classId: t.id, date: day("2027-02-01", i * 7), topic: `${topics[i % topics.length]} ${i + 1}` }))).returning({ id: lessons.id });
+  const regs = await db.insert(assessments).values(pesos.map((weight, i) => ({ classId: t.id, name: `Prova ${i + 1}`, weight, date: day("2027-03-01", i * 28) }))).returning({ id: assessments.id });
+  const [rec] = await db.insert(assessments).values({ classId: t.id, name: "Recuperação", kind: "recuperacao", weight: "1.00", date: "2027-05-06" }).returning({ id: assessments.id });
+  porTurma.set(t.id, { lessonIds: ls.map((l) => l.id), assessIds: regs.map((r) => r.id), recId: rec.id });
+}
+let n = 0;
+let firstSeen = 0;
+for (const m of matriculados) {
+  // aluno@demo.portal: 1ª turma aprovada, 2ª em recuperação (vitrine do boletim)
+  const nome = m.first && firstSeen < 2 ? ["aprovado", "recuperacao"][firstSeen++] : ciclo[n++ % ciclo.length];
+  const perfil = perfis[nome];
+  const faltas = perfil.faltas ?? Math.floor(rand() * 3);
+  const c = porTurma.get(m.classId)!;
+  await db.insert(attendance).values(c.lessonIds.map((lessonId, i) => ({ lessonId, studentId: m.studentId, status: i < faltas ? ("falta" as const) : ("presente" as const) })));
+  const notas = perfil.notas.map((v, i) => ({ assessmentId: c.assessIds[i], studentId: m.studentId, value: v.toFixed(2) }));
+  if (perfil.rec !== undefined) notas.push({ assessmentId: c.recId, studentId: m.studentId, value: perfil.rec.toFixed(2) });
+  await db.insert(grades).values(notas);
 }
 
 console.log(`seed concluído: 1 admin, ${profs.length} professores, ${alunos.length} alunos, 2 cursos, ${disciplinas.length} disciplinas, ${turmas.length} turmas, ${matriculas} matrículas`);
