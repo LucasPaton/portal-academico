@@ -5,6 +5,7 @@ const TABS = [
   { key: "alunos", label: "Alunos", href: "" },
   { key: "aulas", label: "Aulas", href: "/aulas" },
   { key: "notas", label: "Notas", href: "/notas" },
+  { key: "questionarios", label: "Questionários", href: "/questionarios" },
 ] as const;
 
 export function ClassTabs({ classId, active }: { classId: string; active: (typeof TABS)[number]["key"] }) {
