@@ -83,7 +83,7 @@ const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompar
 /** Dados dos gráficos do painel, por papel. */
 export async function dashboardCharts(u: CurrentUser): Promise<DashboardCharts> {
   if (u.role === "admin") {
-    // ponytail: calcula a situação de todas as matrículas em memória; trocar por agregado SQL se a base crescer muito.
+    // nota: calcula a situação de todas as matrículas em memória; trocar por agregado SQL se a base crescer muito.
     const all = await db.select({ id: classes.id }).from(classes);
     const rows = await classStandings(all.map((c) => c.id));
     const perCourse = new Map<string, { name: string; ids: Set<string> }>();

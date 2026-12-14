@@ -1,7 +1,7 @@
 const MAX = 5;
 const WINDOW_MS = 15 * 60_000;
 
-// ponytail: em memória, por instância; em serverless/multi-instância migrar para tabela no banco ou Redis.
+// nota: em memória, por instância; em serverless/multi-instância migrar para tabela no banco ou Redis.
 const fails = new Map<string, number[]>();
 
 function recent(key: string, now: number): number[] {
