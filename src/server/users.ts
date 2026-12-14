@@ -49,7 +49,7 @@ export async function updateUser(actor: CurrentUser, id: string, input: { name?:
   return u;
 }
 
-// ponytail: sem paginação; adicionar quando as listas crescerem.
+// nota: sem paginação; adicionar quando as listas crescerem.
 export async function listUsers(actor: CurrentUser, filter: { role?: Role; q?: string } = {}) {
   requireRole(actor, "admin");
   const conds: SQL[] = [];
