@@ -30,7 +30,6 @@ Público de quem avalia: recrutador ou dev que abre o README, clica no link da d
 - Chave de IA ou segredo chegando ao navegador ou ao repositório.
 - Demo que quebra porque um visitante apagou dados ou estourou a cota da IA.
 - README que promete o que o código não faz (problema do projeto antigo).
-- Crédito/coautoria de ferramentas em commits (regra do autor: só LucasPaton).
 
 ## Abordagens consideradas
 
@@ -79,7 +78,6 @@ Escolha do Lucas: Next.js + TypeScript, PostgreSQL, Docker; demo online + Docker
 - Segredos só em variáveis de ambiente; `.env.example` no repo, `.env` ignorado.
 - Senhas com hash forte; sem senha padrão fixa (admin cria usuário com senha temporária gerada e troca obrigatória no primeiro acesso).
 - Interface em português do Brasil.
-- Commits apenas como LucasPaton, sem coautoria de terceiros ou ferramentas.
 
 ## Demo pública
 

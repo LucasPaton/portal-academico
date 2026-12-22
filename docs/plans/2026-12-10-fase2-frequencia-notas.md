@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Tudo da Fase 1 continua valendo (TS strict sem `any`; autorização no servidor por papel **e** vínculo; PT-BR; Server Actions como único caminho de escrita; commits só como `LucasPaton <lcspaton@gmail.com>`, sem coautoria nem menção a ferramentas).
+- Tudo da Fase 1 continua valendo (TS strict sem `any`; autorização no servidor por papel **e** vínculo; PT-BR; Server Actions como único caminho de escrita).
 - Regras de aprovação (decisão 4 do spec), lidas do curso da turma (`courses.minAverage`, `minRecoveryGrade`, `minAttendancePct`; padrões 7,0 / 5,0 / 75):
   - média ponderada ≥ `minAverage` → **aprovado**; abaixo → **recuperação** (não há reprovação direta por nota);
   - após a prova de recuperação: nota final = (média + recuperação) / 2; ≥ `minRecoveryGrade` → **aprovado**, senão **reprovado por nota**;
