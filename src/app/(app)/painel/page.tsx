@@ -6,8 +6,6 @@ import { requireUser } from "@/server/session";
 import type { Status } from "@/server/standing";
 import { BarCard } from "./charts";
 
-const cores = ["text-chart-1", "text-chart-2", "text-chart-3"];
-
 /** Verde aprovado, âmbar recuperação, vermelho reprovado; o nome da situação fica no eixo. */
 const STATUS_COLOR: Record<Status, string> = {
   aprovado: "var(--chart-2)",
@@ -82,13 +80,16 @@ export default async function PainelPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Olá, {user.name}</h1>
       <div className="grid gap-4 sm:grid-cols-3">
-        {indicadores.map((i, idx) => (
-          <Card key={i.label}>
+        {indicadores.map((i) => (
+          <Card key={i.label} className={i.alert ? "ring-2 ring-primary/70" : undefined}>
             <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">{i.label}</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                {i.alert && <span aria-hidden className="size-2 rounded-full bg-primary" />}
+                {i.label}
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className={`text-3xl font-semibold ${cores[idx]}`}>{i.value}</div>
+              <div className="text-3xl font-semibold tabular-nums text-foreground">{i.value}</div>
               {i.caption && <p className="mt-1 text-xs text-muted-foreground">{i.caption}</p>}
             </CardContent>
           </Card>

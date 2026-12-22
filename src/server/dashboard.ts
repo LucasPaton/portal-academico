@@ -6,7 +6,8 @@ import { brPct } from "@/lib/format";
 import type { CurrentUser } from "./session";
 import { statusLabel, type Status } from "./standing";
 
-export type Indicator = { label: string; value: string; caption?: string };
+/** `alert` marca o único indicador que pede atenção (destaque âmbar no painel). */
+export type Indicator = { label: string; value: string; caption?: string; alert?: boolean };
 
 const atRisk = (s: Status) => s === "recuperacao" || s.startsWith("reprovado");
 
@@ -30,6 +31,7 @@ export async function dashboardIndicators(u: CurrentUser): Promise<Indicator[]> 
   }
   if (u.role === "professor") {
     const mine = eq(classes.professorId, u.id);
+    const emRisco = (await professorStandings(u)).filter((r) => atRisk(r.standing.status)).length;
     return [
       { label: "Minhas turmas", value: await n(db.select({ n: count() }).from(classes).where(mine)) },
       {
@@ -39,10 +41,7 @@ export async function dashboardIndicators(u: CurrentUser): Promise<Indicator[]> 
             .innerJoin(classes, eq(classes.id, enrollments.classId)).where(mine),
         ),
       },
-      {
-        label: "Alunos em risco",
-        value: String((await professorStandings(u)).filter((r) => atRisk(r.standing.status)).length),
-      },
+      { label: "Alunos em risco", value: String(emRisco), alert: emRisco > 0 },
     ];
   }
   const card = await reportCard(u);

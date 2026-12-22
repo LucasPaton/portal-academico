@@ -21,7 +21,10 @@ export function AppSidebar({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
     <Sidebar>
-      <SidebarHeader className="px-4 py-3 text-base font-semibold">Portal Acadêmico</SidebarHeader>
+      <SidebarHeader className="flex-row items-center gap-2 px-4 py-3 text-base font-semibold">
+        <GraduationCap aria-hidden className="size-5 text-sidebar-primary" />
+        Portal Acadêmico
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>

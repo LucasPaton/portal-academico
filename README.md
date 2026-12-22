@@ -1,17 +1,23 @@
-# Portal Acadêmico
+<p align="center"><img src="docs/banner.svg" width="100%" alt="Portal Acadêmico: turmas, chamada, notas e boletim em PDF por papel"></p>
 
-Portal acadêmico web para administradores, professores e alunos: turmas, frequência, notas, questionários, painéis e boletim em PDF.
+<p align="center">
+  <a href="https://github.com/LucasPaton/portal-academico/actions/workflows/ci.yml"><img src="https://github.com/LucasPaton/portal-academico/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <img src="https://img.shields.io/badge/Next.js_16-1E3A5F?style=flat-square&logo=nextdotjs&logoColor=F59E0B" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/TypeScript-1E3A5F?style=flat-square&logo=typescript&logoColor=F59E0B" alt="TypeScript">
+  <img src="https://img.shields.io/badge/PostgreSQL_17-1E3A5F?style=flat-square&logo=postgresql&logoColor=F59E0B" alt="PostgreSQL 17">
+  <img src="https://img.shields.io/badge/Playwright-1E3A5F?style=flat-square&logo=playwright&logoColor=F59E0B" alt="Playwright">
+</p>
 
-[![CI](https://github.com/LucasPaton/portal-academico/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasPaton/portal-academico/actions/workflows/ci.yml)
-![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+**Um portal onde cada papel (admin, professor e aluno) só enxerga e altera o que é seu, com a regra checada no servidor.**
+Reescrita de um portal acadêmico antigo em PHP: frequência, notas, questionários, painéis e boletim em PDF. Sobe com `docker compose up` (ou sem Docker, com PGlite embutido) e tem login de demonstração por papel.
 
-## Sobre
+**[Arquitetura](#arquitetura) · [Como rodar](#como-rodar) · [Testes e CI](#testes-e-ci) · [Modelo de dados](docs/modelo-dados.md)**
+
+![Painel do professor com indicadores, gráficos de média e frequência e alunos em risco](docs/capturas/painel-professor.png)
+
+## Visão geral
 
 Projeto de portfólio: reescrita completa de um portal acadêmico antigo em PHP, mantendo o domínio (frequência, notas, turmas, questionários) e refazendo o resto, com foco em segurança. Toda leitura e escrita é autorizada no servidor, checando o papel e o vínculo do usuário com a turma. Roda com um comando via Docker ou sem Docker, com banco PGlite embutido.
-
-## Funcionalidades
 
 **Administrador**
 - Cadastro de usuários, cursos, disciplinas e turmas, e matrícula de alunos.
@@ -31,6 +37,19 @@ Projeto de portfólio: reescrita completa de um portal acadêmico antigo em PHP,
 
 **Transversal:** tema claro e escuro, troca de senha obrigatória no primeiro acesso, limite de tentativas de login (5 falhas em 15 minutos) e login de demonstração sem senha com `DEMO_MODE=true`.
 
+| Login com contas de demonstração | Boletim do aluno | Tema escuro |
+|---|---|---|
+| ![Tela de login com botões de demonstração](docs/capturas/login.png) | ![Boletim com média, frequência e situação](docs/capturas/boletim.png) | ![Painel do professor no tema escuro](docs/capturas/painel-professor-escuro.png) |
+
+## O que o projeto demonstra
+
+- **Autorização no servidor:** papel e vínculo checados em `src/server` em toda leitura e escrita; páginas de admin e o PDF do boletim respondem 404 para quem não pode ver.
+- **Modelo relacional com regras no banco:** 15 tabelas com `CHECK`, `UNIQUE` composto e índice único parcial ([modelo de dados](docs/modelo-dados.md)).
+- **Cálculo de média e frequência sem erro de ponto flutuante**, em centésimos inteiros, com testes à parte.
+- **Server Actions finas** com validação zod e tradução de erros do Postgres (SQLSTATE `23505`) para mensagens de domínio.
+- **Mesmo esquema em PostgreSQL 17 e PGlite:** roda e testa sem Docker.
+- **CI completa:** lint, typecheck, 120 testes contra PostgreSQL real, build, e2e com Playwright e subida do Docker.
+
 ## Arquitetura
 
 ```mermaid
@@ -48,143 +67,9 @@ flowchart LR
 - Better Auth cuida de sessão e login; o Drizzle acessa o banco.
 - O driver escolhe PostgreSQL (`postgres://`) ou PGlite (`pglite:<dir|memory>`) pela `DATABASE_URL`.
 
-## Modelo de dados (PostgreSQL)
+O modelo de dados (15 tabelas, diagrama ER e restrições) está em [docs/modelo-dados.md](docs/modelo-dados.md).
 
-15 tabelas definidas em `src/db/schema` (Drizzle) e materializadas pelas migrações SQL em `drizzle/`. O mesmo SQL roda no PostgreSQL 17 e no PGlite (Postgres compilado para WebAssembly), então as regras abaixo valem nos dois.
-
-```mermaid
-erDiagram
-    USER ||--o{ SESSION : "CASCADE"
-    USER ||--o{ ACCOUNT : "CASCADE, guarda o hash"
-    COURSES ||--o{ SUBJECTS : "tem"
-    SUBJECTS ||--o{ CLASSES : "oferecida em"
-    USER ||--o{ CLASSES : "professor_id"
-    CLASSES ||--o{ ENROLLMENTS : "CASCADE"
-    USER ||--o{ ENROLLMENTS : "student_id"
-    CLASSES ||--o{ LESSONS : "CASCADE"
-    LESSONS ||--o{ ATTENDANCE : "CASCADE"
-    USER ||--o{ ATTENDANCE : "student_id"
-    CLASSES ||--o{ ASSESSMENTS : "CASCADE"
-    ASSESSMENTS ||--o{ GRADES : "CASCADE"
-    USER ||--o{ GRADES : "student_id"
-    CLASSES ||--o{ QUIZZES : "CASCADE"
-    ASSESSMENTS |o--o| QUIZZES : "assessment_id, SET NULL"
-    QUIZZES ||--o{ QUIZ_QUESTIONS : "CASCADE"
-    QUIZZES ||--o{ QUIZ_SUBMISSIONS : "CASCADE"
-    USER ||--o{ QUIZ_SUBMISSIONS : "student_id"
-
-    USER {
-        text id PK
-        text email UK
-        role role "enum admin, professor, aluno"
-        boolean must_change_password
-        timestamp archived_at
-        timestamp anonymized_at
-    }
-    SESSION {
-        text id PK
-        text token UK
-        text user_id FK
-        timestamp expires_at
-    }
-    ACCOUNT {
-        text id PK
-        text user_id FK
-        text provider_id
-        text password "hash"
-    }
-    VERIFICATION {
-        text id PK
-        text identifier
-        timestamp expires_at
-    }
-    COURSES {
-        text id PK
-        text name UK
-        numeric min_average "padrao 7.00"
-        numeric min_recovery_grade "padrao 5.00"
-        int min_attendance_pct "padrao 75"
-    }
-    SUBJECTS {
-        text id PK
-        text course_id FK
-        text name "UNIQUE com course_id"
-        int workload_hours
-    }
-    CLASSES {
-        text id PK
-        text subject_id FK
-        text professor_id FK
-        text term
-        text name "UNIQUE subject_id, term, name"
-    }
-    ENROLLMENTS {
-        text id PK
-        text class_id FK
-        text student_id FK "UNIQUE com class_id"
-    }
-    LESSONS {
-        text id PK
-        text class_id FK
-        date date
-        text topic
-    }
-    ATTENDANCE {
-        text id PK
-        text lesson_id FK
-        text student_id FK "UNIQUE com lesson_id"
-        attendance_status status "enum presente, falta, justificada"
-    }
-    ASSESSMENTS {
-        text id PK
-        text class_id FK
-        assessment_kind kind "enum regular, recuperacao"
-        numeric weight "CHECK maior que 0 e ate 10"
-        date date
-    }
-    GRADES {
-        text id PK
-        text assessment_id FK
-        text student_id FK "UNIQUE com assessment_id"
-        numeric value "CHECK entre 0 e 10"
-    }
-    QUIZZES {
-        text id PK
-        text class_id FK
-        text title
-        timestamptz due_at
-        text assessment_id FK
-    }
-    QUIZ_QUESTIONS {
-        text id PK
-        text quiz_id FK
-        int position "UNIQUE com quiz_id"
-        text prompt
-        text_array options
-        int correct_index "CHECK dentro de options"
-    }
-    QUIZ_SUBMISSIONS {
-        text id PK
-        text quiz_id FK
-        text student_id FK "UNIQUE com quiz_id"
-        int_array answers
-        int score
-        timestamptz submitted_at
-    }
-```
-
-O que o banco garante sozinho, sem depender da aplicação:
-
-- **Tipos enumerados nativos:** `CREATE TYPE role`, `attendance_status` e `assessment_kind` como `ENUM`, em vez de texto livre.
-- **`CHECK` com função de array:** `quiz_questions_correct_in_range` exige `correct_index >= 0 and correct_index < cardinality(options)`, ou seja, o gabarito precisa apontar para uma alternativa que existe no `text[]`.
-- **Índice único parcial:** `CREATE UNIQUE INDEX assessments_one_recovery_per_class ON assessments (class_id) WHERE kind = 'recuperacao'` permite várias avaliações regulares, mas só uma recuperação por turma.
-- **Faixas numéricas:** `grades.value` é `numeric(4,2)` com `CHECK` de 0 a 10 e `assessments.weight` com `CHECK` de 0 (exclusivo) a 10. `numeric` em vez de `float` evita erro de arredondamento binário em nota.
-- **Unicidade composta como regra de negócio:** uma matrícula por aluno e turma, uma chamada por aluno e aula, uma nota por aluno e avaliação e um envio por aluno e questionário. É essa última `UNIQUE (quiz_id, student_id)` que garante a tentativa única, mesmo com dois envios simultâneos.
-- **Arrays em vez de tabelas filhas:** `options text[]` e `answers integer[]` guardam alternativas e respostas por posição; como o questionário é imutável depois de criado, a posição não muda.
-- **Índices B-tree nas chaves estrangeiras mais consultadas** (`student_id` em matrículas, chamada, notas e envios; `class_id` em aulas, avaliações e questionários; `professor_id` em turmas), já que o Postgres não indexa FK automaticamente.
-- **`timestamptz` no prazo:** `due_at` guarda o instante absoluto; o prazo informado como data vira `23:59:59-03:00` (Brasília) no serviço.
-
-## Fluxo principal: aluno responde um questionário
+### Fluxo principal: aluno responde um questionário
 
 ```mermaid
 sequenceDiagram
@@ -218,7 +103,7 @@ sequenceDiagram
 
 Depois do prazo, o professor usa `publishQuizGrades`: na primeira vez cria uma avaliação regular com o peso escolhido e grava a nota de cada aluno ainda matriculado (`acertos / total × 10`) com upsert em `grades`.
 
-## Detalhes de implementação
+### Detalhes de implementação
 
 - **Autorização em uma consulta:** `canAccessClass` resolve papel e vínculo com um único `SELECT` em `classes` com `LEFT JOIN` na matrícula do próprio usuário; admin passa, professor precisa ser o dono, aluno precisa ter matrícula. Turma ou questionário inexistente vira `ForbiddenError`, para não revelar se o ID existe.
 - **Server Actions finas com `guard`:** toda escrita passa por `guard(path, fn)`, que exige sessão, traduz `ForbiddenError` e `DomainError` em mensagem para a tela, registra erros inesperados sem os dados do formulário e chama `revalidatePath`. A entrada é validada com zod antes de chegar ao serviço (nota aceita `7,5` ou `7.5`; campo vazio não vira 0).
@@ -239,7 +124,7 @@ Depois do prazo, o professor usa `publishQuizGrades`: na primeira vez cria uma a
 - **Driver escolhido pela URL, sem fallback silencioso:** `resolveDriver` aceita `postgres://`, `postgresql://` ou `pglite:<memory|dir>`; valor desconhecido é erro, e `DATABASE_URL` ausente em produção também.
 - **Testes contra banco real:** os testes de serviço rodam em PGlite em memória localmente e em PostgreSQL 17 (service container) na CI, com truncamento entre testes.
 
-## Segurança
+### Segurança
 
 - **Senhas:** hash feito pelo Better Auth (tabela `account`), mínimo de 8 caracteres, cadastro público desligado (`disableSignUp`). Contas novas recebem senha temporária de 12 caracteres gerada com `crypto.randomInt` e `must_change_password = true`; até trocar, `requireUser` redireciona para `/trocar-senha`. A troca exige a senha atual e revoga as outras sessões.
 - **Login:** mensagem única para e-mail inexistente e senha errada; limite de 5 falhas em 15 minutos por IP + e-mail.
@@ -251,7 +136,7 @@ Depois do prazo, o professor usa `publishQuizGrades`: na primeira vez cria uma a
 - **Segredos por variável de ambiente** (`BETTER_AUTH_SECRET`, `DATABASE_URL`); o build usa um valor fictício só na fase `phase-production-build`.
 - **PDF do boletim** com `Cache-Control: private, no-store`.
 
-## Stack
+### Stack
 
 | Camada | Tecnologia |
 | --- | --- |
@@ -265,6 +150,20 @@ Depois do prazo, o professor usa `publishQuizGrades`: na primeira vez cria uma a
 | Validação | zod |
 | Testes | Vitest, Playwright |
 | Infra | Docker Compose, GitHub Actions |
+
+### Estrutura do projeto
+
+```
+src/
+  app/          rotas: (auth) login e troca de senha; (app) painel, turmas, boletim, admin
+  components/   componentes de interface (shadcn/ui em ui/)
+  server/       regras de negócio e autorização, com testes (só action.ts e session.ts dependem do Next)
+  db/           esquema Drizzle, driver, migração, seed e utilitários de teste
+  lib/          auth, formatação, navegação
+drizzle/        migrações SQL
+e2e/            testes Playwright
+docs/           banner, capturas, modelo de dados, regras de negócio, spec e planos por fase
+```
 
 ## Como rodar
 
@@ -306,33 +205,9 @@ Com `DEMO_MODE=true`, a tela de login mostra os botões **Entrar como Admin / Pr
 
 O seed cria 1 admin, 3 professores, 30 alunos, 2 cursos, 6 disciplinas e 6 turmas (2027.1), cada uma com 12 aulas, chamada de todos os matriculados, 3 avaliações (pesos 2, 3 e 5), recuperação e dois questionários (um encerrado, já respondido pelos alunos, e um aberto). Há alunos em todas as situações (aprovado, recuperação, aprovado após recuperação, reprovado por nota e reprovado por falta); `aluno@demo.portal` tem uma turma aprovada e outra em recuperação, então o boletim mostra emblemas variados e o painel mostra "Alunos em risco" maior que zero.
 
-## Regras de negócio
+As regras de frequência, notas, questionários e boletim estão em [docs/regras-de-negocio.md](docs/regras-de-negocio.md).
 
-### Frequência, notas e boletim
-
-O professor cria aulas por turma e faz a chamada; também define avaliações com peso, uma recuperação opcional por turma e lança as notas em uma planilha da turma. O aluno acompanha tudo no **Boletim**, com média, frequência e situação por turma.
-
-Regras de aprovação (limites editáveis por curso):
-
-- Média ponderada ≥ 7,0: aprovado.
-- Abaixo disso, vai para recuperação; a nota final é a média entre a média e a prova de recuperação, e o aluno é aprovado com nota final ≥ 5,0.
-- Frequência abaixo de 75%: reprovado por falta.
-
-### Questionários
-
-O professor monta questionários de múltipla escolha por turma (2 a 6 alternativas por questão) com prazo até 23:59 (horário de Brasília) da data escolhida. O aluno responde **uma única vez** dentro do prazo, e a correção é automática. Antes do prazo o aluno não recebe o gabarito nem a nota (nem no HTML da página); depois do prazo vê a nota, as próprias respostas e o gabarito. O professor vê o percentual de acerto e a distribuição de respostas por questão, a nota de cada aluno e, depois do prazo, pode **lançar o questionário no boletim** como avaliação com peso (nota = acertos/total × 10).
-
-### Painéis e boletim em PDF
-
-O **Painel** mostra gráficos por papel, com as cores do tema claro ou escuro:
-
-- Admin: alunos por curso e situação de todas as matrículas.
-- Professor: média e frequência de cada turma, e a lista de alunos em risco (recuperação ou reprovados).
-- Aluno: média e frequência por disciplina.
-
-No **Boletim**, o botão **Baixar PDF** gera o boletim do aluno logado (números em PT-BR). Só o próprio aluno baixa o seu; qualquer outro perfil recebe 404.
-
-## Testes
+## Testes e CI
 
 ```bash
 pnpm lint        # ESLint
@@ -343,19 +218,7 @@ pnpm test:e2e    # Playwright (chromium): migra, semeia, compila e sobe o app na
 
 A suíte tem 120 testes em 20 arquivos (Vitest), mais os cenários Playwright em `e2e/`. A CI roda lint, typecheck, testes contra um PostgreSQL 17 de verdade (service container), build, e2e e um teste de subida do Docker com seed que espera `/login` responder.
 
-## Estrutura do projeto
-
-```
-src/
-  app/          rotas: (auth) login e troca de senha; (app) painel, turmas, boletim, admin
-  components/   componentes de interface (shadcn/ui em ui/)
-  server/       regras de negócio e autorização, com testes (só action.ts e session.ts dependem do Next)
-  db/           esquema Drizzle, driver, migração, seed e utilitários de teste
-  lib/          auth, formatação, navegação
-drizzle/        migrações SQL
-e2e/            testes Playwright
-docs/           spec de design e planos por fase
-```
+As capturas do README saem do próprio e2e: `CAPTURAS=1 pnpm test:e2e e2e/capturas.spec.ts` grava em `capturas/` (a CI publica como artifact).
 
 ## Decisões técnicas
 
@@ -367,7 +230,7 @@ docs/           spec de design e planos por fase
 - **`pdf-lib` no lugar de `@react-pdf/renderer`:** JavaScript puro, sem dependências nativas, roda em ambiente serverless. Custo: layout do PDF desenhado por coordenadas.
 - **Rate limit de login em memória:** simples e suficiente para uma instância. Custo: em várias instâncias ou serverless precisaria de banco ou Redis.
 
-## Limitações conhecidas
+## Limitações e próximos passos
 
 - **Rate limit por instância e baseado em `x-forwarded-for`:** sem proxy confiável na frente, o cliente controla esse cabeçalho e pode trocar a chave a cada tentativa. O contador também zera quando o processo reinicia.
 - **Prazo fixo em UTC-3:** `dueAtFromDate` assume Brasília sem horário de verão (abolido em 2019); se voltar, o prazo fica uma hora deslocado.
@@ -376,7 +239,7 @@ docs/           spec de design e planos por fase
 - **Sem demo pública ainda** (fase 7 do roteiro).
 - **Testes em paralelo no Windows:** com vários arquivos em paralelo, o Vitest às vezes não resolve o alias `@/` em alguns arquivos; `pnpm vitest run --no-file-parallelism` passa os 120 testes. Na CI (Linux) a suíte passa normalmente.
 
-## Roteiro
+### Roteiro
 
 1. **Fundação** (concluída): base, Docker, banco, autenticação, autorização, layout/temas, cadastros do admin, seed, CI.
 2. **Frequência e Notas** (concluída): aulas e chamada, avaliações com peso, regras de aprovação, boletim.
